@@ -1,0 +1,208 @@
+import {
+  Asset,
+  AssetField,
+  MediaSubtype,
+  MediaType,
+  Query,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  type AssetMetadata,
+} from 'expo-media-library';
+import { createMMKV } from 'react-native-mmkv';
+import { create } from 'zustand';
+
+export const storage = createMMKV({ id: 'flipbook-cleaner' });
+
+export type PhotoAsset = {
+  id: string;
+  filename: string;
+  mediaType: 'image' | 'video';
+  width: number;
+  height: number;
+  durationSec: number;
+  /** epoch ms */
+  createdAt: number;
+  year: number;
+  month: number; // 1-12
+  day: number;
+  isFavorite: boolean;
+  isScreenshot: boolean;
+  isScreenRecording: boolean;
+  /** Estimated bytes. MediaLibrary SDK 58 exposes no file size;
+   *  resolved exactly for set-aside assets via resolveExactSize(). */
+  estBytes: number;
+};
+
+export type YearGroup = {
+  year: number;
+  assets: PhotoAsset[];
+  cover: PhotoAsset;
+  months: Map<number, PhotoAsset[]>;
+  estBytes: number;
+};
+
+const PAGE = 500;
+
+function estimateBytes(m: AssetMetadata): number {
+  const px = (m.width ?? 1080) * (m.height ?? 1350);
+  if (m.mediaType === MediaType.VIDEO) {
+    // ~2.5 MB per 10s at typical phone bitrates; labelled estimate in UI.
+    return Math.round(((m.duration ?? 0) / 10) * 2.5 * 1024 * 1024);
+  }
+  // JPEG/HEIC roughly 0.35 bytes/px for camera photos, less for screenshots.
+  const isShot = m.mediaSubtypes?.includes(MediaSubtype.SCREENSHOT);
+  return Math.round(px * (isShot ? 0.18 : 0.35));
+}
+
+function toPhoto(m: AssetMetadata): PhotoAsset | null {
+  if (!m.creationTime) return null;
+  if (m.mediaType !== MediaType.IMAGE && m.mediaType !== MediaType.VIDEO) return null;
+  // SDK 58 returns ms on iOS, seconds elsewhere — normalise, never multiply blindly.
+  const createdAt = m.creationTime > 1e12 ? m.creationTime : m.creationTime * 1000;
+  const d = new Date(createdAt);
+  if (d.getFullYear() < 1990 || d.getFullYear() > new Date().getFullYear() + 1) return null;
+  return {
+    id: m.id,
+    filename: m.filename ?? '',
+    mediaType: m.mediaType === MediaType.VIDEO ? 'video' : 'image',
+    width: m.width ?? 0,
+    height: m.height ?? 0,
+    durationSec: m.duration ?? 0,
+    createdAt,
+    year: d.getFullYear(),
+    month: d.getMonth() + 1,
+    day: d.getDate(),
+    isFavorite: m.isFavorite,
+    isScreenshot: !!m.mediaSubtypes?.includes(MediaSubtype.SCREENSHOT),
+    isScreenRecording: !!m.mediaSubtypes?.includes(MediaSubtype.SCREEN_RECORDING),
+    estBytes: estimateBytes(m),
+  };
+}
+
+export async function ensurePermission() {
+  const current = await getPermissionsAsync();
+  if (current.granted) return current;
+  return requestPermissionsAsync();
+}
+
+export async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoAsset[]> {
+  const all: PhotoAsset[] = [];
+  let offset = 0;
+  for (;;) {
+    const page = await new Query()
+      .within(AssetField.MEDIA_TYPE, [MediaType.IMAGE, MediaType.VIDEO])
+      .orderBy({ key: AssetField.CREATION_TIME, ascending: false })
+      .limit(PAGE)
+      .offset(offset)
+      .exeForMetadata();
+    for (const m of page) {
+      const p = toPhoto(m);
+      if (p) all.push(p);
+    }
+    onProgress?.(all.length);
+    if (page.length < PAGE) break;
+    offset += PAGE;
+  }
+  return all;
+}
+
+export function groupByYear(assets: PhotoAsset[]): YearGroup[] {
+  const byYear = new Map<number, PhotoAsset[]>();
+  for (const a of assets) {
+    const list = byYear.get(a.year) ?? [];
+    list.push(a);
+    byYear.set(a.year, list);
+  }
+  return [...byYear.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, list]) => {
+      const months = new Map<number, PhotoAsset[]>();
+      for (const a of list) {
+        const ml = months.get(a.month) ?? [];
+        ml.push(a);
+        months.set(a.month, ml);
+      }
+      const cover = list.find((a) => a.isFavorite && a.mediaType === 'image') ?? list[0];
+      return { year, assets: list, cover, months, estBytes: sumBytes(list) };
+    });
+}
+
+export const sumBytes = (list: PhotoAsset[]) => list.reduce((s, a) => s + a.estBytes, 0);
+
+/** Suggested cleanup candidates: screenshots, recordings, long videos, same-day bursts. */
+export function suggestedCandidates(assets: PhotoAsset[]): PhotoAsset[] {
+  const byDay = new Map<string, PhotoAsset[]>();
+  for (const a of assets) {
+    const key = `${a.year}-${a.month}-${a.day}`;
+    const list = byDay.get(key) ?? [];
+    list.push(a);
+    byDay.set(key, list);
+  }
+  const burstExtras = new Set<string>();
+  for (const list of byDay.values()) {
+    const sorted = [...list].sort((a, b) => a.createdAt - b.createdAt);
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i].createdAt - sorted[i - 1].createdAt < 10_000 && !sorted[i].isFavorite) {
+        burstExtras.add(sorted[i].id);
+      }
+    }
+  }
+  return assets.filter(
+    (a) =>
+      a.isScreenshot ||
+      a.isScreenRecording ||
+      (a.mediaType === 'video' && a.durationSec > 60) ||
+      burstExtras.has(a.id),
+  );
+}
+
+export async function deleteAssets(ids: string[]): Promise<void> {
+  // Platform shows its own confirmation (PhotoKit / MediaStore consent).
+  await Asset.delete(ids.map((id) => new Asset(id)));
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+export const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+type LibraryState = {
+  status: 'idle' | 'scanning' | 'ready' | 'denied' | 'error';
+  assets: PhotoAsset[];
+  years: YearGroup[];
+  scannedCount: number;
+  error?: string;
+  scan: () => Promise<void>;
+  removeAssets: (ids: string[]) => void;
+};
+
+export const useLibrary = create<LibraryState>((set, get) => ({
+  status: 'idle',
+  assets: [],
+  years: [],
+  scannedCount: 0,
+  scan: async () => {
+    if (get().status === 'scanning') return;
+    set({ status: 'scanning', scannedCount: 0, error: undefined });
+    try {
+      const perm = await ensurePermission();
+      if (!perm.granted) {
+        set({ status: 'denied' });
+        return;
+      }
+      const assets = await scanLibrary((n) => set({ scannedCount: n }));
+      set({ assets, years: groupByYear(assets), status: 'ready', scannedCount: assets.length });
+    } catch (e) {
+      set({ status: 'error', error: e instanceof Error ? e.message : String(e) });
+    }
+  },
+  removeAssets: (ids) => {
+    const drop = new Set(ids);
+    const assets = get().assets.filter((a) => !drop.has(a.id));
+    set({ assets, years: groupByYear(assets) });
+  },
+}));
