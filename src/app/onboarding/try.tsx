@@ -1,7 +1,9 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Alert, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DragCard } from '@/components/DragCard';
@@ -48,7 +50,7 @@ export default function TryDrag() {
     if (!setAside.length) return finish();
     Alert.alert(
       `Delete ${setAside.length} items?`,
-      `About ${formatBytes(sumBytes(setAside))}. They go to Recently Deleted first.`,
+      `About ${formatBytes(sumBytes(setAside))}. ${Platform.OS === 'ios' ? 'They go to Recently Deleted first.' : 'They are removed from your phone for good.'}`,
       [
         { text: 'Keep them', style: 'cancel', onPress: finish },
         {
@@ -85,7 +87,8 @@ export default function TryDrag() {
 
   return (
     <View style={styles.root}>
-      <SafeAreaView style={{ flex: 1 }} pointerEvents="box-none">
+      {/* Above the wheel, which fills the screen and would otherwise take the taps on Skip. */}
+      <SafeAreaView style={{ flex: 1, zIndex: 1 }} pointerEvents="box-none">
         <View style={styles.dashes}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={[styles.dash, i < 4 && styles.dashOn]} />

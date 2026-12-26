@@ -3,7 +3,7 @@
     "name": "Flipbook Cleaner",
     "slug": "flipbook-cleaner",
     "version": "1.0.0",
-    "orientation": "default",
+    "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "flipbookcleaner",
     "userInterfaceStyle": "dark",
@@ -11,14 +11,8 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.yashdubey.flipbookcleaner",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
-        "UISupportedInterfaceOrientations": [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationLandscapeLeft",
-          "UIInterfaceOrientationLandscapeRight"
-        ]
-      },
-      "requireFullScreen": true
+        "NSPhotoLibraryUsageDescription": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -50,10 +44,29 @@
         {
           "photosPermission": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
           "savePhotosPermission": "Save your recap videos to your photo library.",
-          "isAccessMediaLocationEnabled": false
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
         }
       ],
-      "expo-screen-orientation"
+      "expo-sharing",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": false
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SourceSerif4-Black.ttf"
+          ]
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

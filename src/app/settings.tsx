@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { storage, useLibrary } from '@/lib/media';
-import { hp, wp } from '@/lib/responsive';
 import { themeColors, useSettings } from '@/lib/settings';
 import { serif } from '@/lib/theme';
 
@@ -23,7 +24,8 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]}>
-      <Pressable onPress={() => router.back()}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Pressable onPress={() => router.back()} hitSlop={12}>
         <Text style={[styles.back, { color: c.muted }]}>‹ Back</Text>
       </Pressable>
       <Text style={[styles.title, { color: c.text }]}>Settings</Text>
@@ -45,9 +47,9 @@ export default function Settings() {
 
       <View style={[styles.row, { backgroundColor: c.panel }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.rowText, { color: c.text }]}>Tinder-style delete</Text>
+          <Text style={[styles.rowText, { color: c.text }]}>Swipe card cleanup</Text>
           <Text style={[styles.muted, { color: c.muted }]}>
-            Swipe left to keep, right to delete. Off = drag right only.
+            Clean up one big card at a time: left keeps, right deletes. Off = photo wheel.
           </Text>
         </View>
         <Switch
@@ -64,20 +66,23 @@ export default function Settings() {
         </Pressable>
       ))}
       <Text style={[styles.muted, { color: c.muted }]}>
-        Deleted items go to Recently Deleted first (30 days on iOS).
+        {Platform.OS === 'ios' ? 'Deleted items go to Recently Deleted first, for 30 days.' : 'Deleted items are removed from your phone for good.'}
       </Text>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: wp(6), gap: hp(2) },
+  root: { flex: 1 },
+  // Fixed spacing and a readable width, so an open iPhone Duo or a tablet does not inflate the rows.
+  content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, gap: 16 },
   back: { fontSize: 16 },
   title: { fontFamily: serif, fontSize: 32 },
   muted: { fontSize: 14, lineHeight: 20 },
   row: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    borderRadius: wp(5), padding: wp(4.5), gap: wp(3.5),
+    borderRadius: 20, padding: 18, gap: 14,
   },
   rowText: { fontSize: 16, fontWeight: '600' },
 });

@@ -1,141 +1,123 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { ProtractorWheel } from '@/components/ProtractorWheel';
+import { ArcWheel, type ArcItem } from '@/components/ArcWheel';
+import { GlassButton, Icon } from '@/components/Chrome';
+import { YearCard, yearCardSize } from '@/components/YearCard';
+import { YearOverview } from '@/components/YearOverview';
 import { suggestedCandidates, useLibrary } from '@/lib/media';
 import { themeColors, useSettings } from '@/lib/settings';
-import { colors, serif } from '@/lib/theme';
+import { leftPane, useStage } from '@/lib/stage';
 
-/** Home — protractor wheel: years inner ring, year books outer ring. */
+/** Home: the year wheel. Tap the selected book to open it. Wide windows show the year beside it. */
 export default function Home() {
   const { status, years, assets, scan } = useLibrary();
-  const { width, height } = useWindowDimensions();
+  const theme = themeColors(useSettings((s) => s.theme));
+  const full = useStage();
+  const { box, edge } = full;
+  // An open iPhone Duo or a tablet on its side: wheel on the left, the year's months on the right.
+  const wide = box.w >= 700 && box.w > box.h * 1.1;
+  const wheelW = Math.min(box.w * 0.48, 560);
+  const stage = wide ? leftPane(full, wheelW) : full;
+  const { unit } = stage;
   const [selected, setSelected] = useState(0);
-  const theme = useSettings((st) => st.theme);
 
   useEffect(() => { if (status === 'idle') scan(); }, [status, scan]);
 
-  const cardW = Math.min(width * 0.33, height * 0.36, 155);
-  const items = useMemo(
-    () =>
-      years.map((g) => ({
-        key: String(g.year),
-        label: String(g.year),
-        card: (
-          <View style={styles.cardOuter}>
-            <View style={[styles.edge, styles.edgeWhite]} />
-            <View style={[styles.edge, styles.edgeGreen]} />
-            <View style={styles.card}>
-              <Image source={{ uri: g.cover.id }} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <Text style={styles.cardYear} numberOfLines={1} adjustsFontSizeToFit>{g.year}</Text>
-            </View>
-          </View>
-        ),
-      })),
-    [years],
+  const items = useMemo<ArcItem[]>(
+    () => years.map((g) => ({ key: String(g.year), label: String(g.year), ...yearCardSize(unit) })),
+    [years, unit],
   );
+  const shown = years[Math.min(selected, years.length - 1)];
+  // Beside the wheel, Clean Up belongs to the year on show; otherwise to the whole library.
+  const pool = wide && shown ? shown.assets : assets;
+  const suggestion = useMemo(() => suggestedCandidates(pool)[0] ?? pool[0], [pool]);
 
-  if (status === 'scanning' || status === 'idle') {
+  if (status !== 'ready' || !years.length) {
+    const busy = status === 'scanning' || status === 'idle';
     return (
-      <SafeAreaView style={styles.center}>
-        <ActivityIndicator color={colors.green} size="large" />
-        <Text style={styles.muted}>Building your flipbooks…</Text>
-      </SafeAreaView>
+      <View style={[styles.center, { backgroundColor: theme.bg }]}>
+        {busy ? <ActivityIndicator color={theme.text} size="large" /> : null}
+        <Text style={[styles.message, { color: theme.muted }]}>
+          {busy
+            ? 'Building your flipbooks…'
+            : status === 'denied'
+              ? 'Flipbook Cleaner needs access to your photos.'
+              : status === 'error'
+                ? 'Your photo library could not be read.'
+                : 'No photos yet. Take a few and come back.'}
+        </Text>
+        {busy ? null : (
+          <GlassButton
+            label={status === 'denied' ? 'Open Settings' : 'Try again'}
+            onPress={() => (status === 'denied' ? Linking.openSettings() : scan())}
+            style={{ paddingHorizontal: 22 }}>
+            <Text style={styles.buttonText}>{status === 'denied' ? 'Open Settings' : 'Try again'}</Text>
+          </GlassButton>
+        )}
+      </View>
     );
   }
 
-  const suggested = suggestedCandidates(assets);
-  const suggestedYear = suggested[0]?.year ?? years[0]?.year;
-  const suggestedMonth = suggested[0]?.month ?? 1;
-  const selectedYear = years[Math.min(selected, Math.max(0, years.length - 1))]?.year;
+  const open = (year: number, month?: number) =>
+    router.push({ pathname: '/year/[year]', params: month ? { year, month } : { year } });
+  const cleanUp = () =>
+    router.push({ pathname: '/cleanup', params: { year: suggestion.year, month: suggestion.month } });
 
   return (
-    <View style={[styles.root, { backgroundColor: themeColors(theme).bg }]}>
-      <ProtractorWheel
-        labelColor={themeColors(theme).text}
+    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <ArcWheel
         items={items}
-        cardW={cardW}
-        cardH={cardW * 1.22}
+        stage={stage}
+        cardX={0.677}
+        labelColor={theme.text}
         onSelect={setSelected}
-        onPressSelected={(i) => router.push(`/year/${years[i].year}`)}
+        onPressSelected={(i) => open(years[i].year)}
+        renderCard={(i) => <YearCard year={years[i].year} photo={years[i].cover} unit={unit} />}
       />
-      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <View style={styles.head} pointerEvents="box-none">
-          <Pressable style={styles.offer} onPress={() => router.push('/paywall')}>
-            <View style={styles.proBadge}><Text style={styles.proText}>Pro</Text></View>
-            <Text style={styles.offerText}>Limited Offer</Text>
-          </Pressable>
-          <View style={styles.headRight}>
-            <Pressable style={styles.circleBtn} onPress={() => router.push('/settings')}>
-              <Text style={styles.circleIcon}>👤</Text>
-            </Pressable>
-            <Pressable
-              style={styles.circleBtn}
-              onPress={() => selectedYear && router.push(`/year/${selectedYear}`)}>
-              <Text style={styles.circleYear}>
-                {selectedYear ? `${String(selectedYear).slice(0, 2)}\n${String(selectedYear).slice(2)}` : ''}
-              </Text>
-            </Pressable>
-          </View>
+      {wide ? (
+        <View style={[styles.pane, { left: box.x + wheelW + 12, right: edge.right, top: edge.top - 6, bottom: edge.bottom }]}>
+          <YearOverview
+            group={shown}
+            text={theme.text}
+            muted={theme.muted}
+            onOpen={(month) => open(shown.year, month)}
+            cleanUpMonth={suggestion.month}
+            onCleanUp={cleanUp}
+          />
         </View>
-        <Pressable
-          style={styles.cleanPill}
-          onPress={() =>
-            suggestedYear &&
-            router.push({ pathname: '/cleanup', params: { year: suggestedYear, month: suggestedMonth } })
-          }>
-          <Text style={styles.cleanText}>✦ Clean Up</Text>
-        </Pressable>
-      </SafeAreaView>
+      ) : (
+        <>
+          {/* Fades the wheel out below the button, so it never sits on top of a book. */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.fade,
+              { height: edge.bottom + 130, backgroundImage: `linear-gradient(0deg, ${theme.bg} 0%, ${theme.bg}E6 45%, ${theme.bg}00 100%)` },
+            ]}
+          />
+          <View style={{ position: 'absolute', bottom: edge.bottom, right: edge.right }}>
+            <GlassButton label="Clean up suggested photos" onPress={cleanUp} style={styles.cleanUp}>
+              <Icon name="sparkles" size={19} />
+              <Text style={styles.buttonText}>Clean Up</Text>
+            </GlassButton>
+          </View>
+        </>
+      )}
+      <View style={{ position: 'absolute', top: edge.top, right: edge.right }}>
+        <GlassButton label="Settings" onPress={() => router.push('/settings')}><Icon name="person" size={22} /></GlassButton>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000' },
-  center: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: 16 },
-  muted: { color: colors.muted },
-  overlay: { flex: 1 },
-  head: { flexDirection: 'row', justifyContent: 'center', paddingTop: 10 },
-  offer: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: 'rgba(44,44,46,0.88)', borderRadius: 999,
-    paddingHorizontal: 14, paddingVertical: 9,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
-  },
-  proBadge: { backgroundColor: '#E8C97A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  proText: { fontSize: 11, fontWeight: '800', color: '#4A3800' },
-  offerText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-  headRight: { position: 'absolute', right: 16, top: 10, gap: 12 },
-  circleBtn: {
-    width: 52, height: 52, borderRadius: 999, backgroundColor: 'rgba(44,44,46,0.92)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)',
-  },
-  circleIcon: { fontSize: 19 },
-  circleYear: { color: '#fff', fontSize: 13, fontWeight: '700', textAlign: 'center', lineHeight: 15 },
-  cardOuter: { flex: 1 },
-  card: {
-    flex: 1, marginRight: 13, borderRadius: 26, overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)',
-    shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 22, shadowOffset: { width: 0, height: 12 },
-  },
-  cardYear: {
-    position: 'absolute', top: 10, left: 14, color: '#FFFFFF', fontFamily: serif,
-    fontSize: 44, fontWeight: '800', letterSpacing: -1.5,
-    textShadowColor: 'rgba(0,0,0,0.30)', textShadowRadius: 5,
-  },
-  edge: { position: 'absolute', top: 7, bottom: 7, borderRadius: 20 },
-  edgeGreen: { right: 6, width: 15, backgroundColor: '#1ED760' },
-  edgeWhite: { right: 0, width: 15, backgroundColor: '#F5F5F2' },
-  cleanPill: {
-    position: 'absolute', right: 20, bottom: 38,
-    backgroundColor: 'rgba(44,44,46,0.92)', borderRadius: 999,
-    paddingHorizontal: 22, paddingVertical: 15,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)',
-  },
-  cleanText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  root: { flex: 1, overflow: 'hidden' },
+  pane: { position: 'absolute' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  cleanUp: { height: 54, borderRadius: 27, paddingHorizontal: 21 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 32 },
+  message: { fontSize: 16, textAlign: 'center' },
+  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 16 },
 });

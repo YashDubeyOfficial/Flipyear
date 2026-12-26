@@ -28,6 +28,7 @@ export type PhotoAsset = {
   isFavorite: boolean;
   isScreenshot: boolean;
   isScreenRecording: boolean;
+  isLive: boolean;
   /** Estimated bytes. MediaLibrary SDK 58 exposes no file size;
    *  resolved exactly for set-aside assets via resolveExactSize(). */
   estBytes: number;
@@ -47,27 +48,37 @@ function estimateBytes(m: AssetMetadata): number {
   const px = (m.width ?? 1080) * (m.height ?? 1350);
   if (m.mediaType === MediaType.VIDEO) {
     // ~2.5 MB per 10s at typical phone bitrates; labelled estimate in UI.
-    return Math.round(((m.duration ?? 0) / 10) * 2.5 * 1024 * 1024);
+    return Math.round((seconds(m) / 10) * 2.5 * 1024 * 1024);
   }
   // JPEG/HEIC roughly 0.35 bytes/px for camera photos, less for screenshots.
   const isShot = m.mediaSubtypes?.includes(MediaSubtype.SCREENSHOT);
   return Math.round(px * (isShot ? 0.18 : 0.35));
 }
 
+/** The docs say seconds, but both platforms report whole milliseconds. */
+function seconds(m: AssetMetadata) { return (m.duration ?? 0) / 1000; }
+
+/** Epoch ms from a value in seconds or ms, or null when it is missing or nonsense. */
+function usableDate(value: number | null): number | null {
+  if (!value) return null;
+  const ms = value > 1e11 ? value : value * 1000;
+  const year = new Date(ms).getFullYear();
+  return year >= 1980 && year <= new Date().getFullYear() + 1 ? ms : null;
+}
+
 function toPhoto(m: AssetMetadata): PhotoAsset | null {
-  if (!m.creationTime) return null;
   if (m.mediaType !== MediaType.IMAGE && m.mediaType !== MediaType.VIDEO) return null;
-  // SDK 58 returns ms on iOS, seconds elsewhere — normalise, never multiply blindly.
-  const createdAt = m.creationTime > 1e12 ? m.creationTime : m.creationTime * 1000;
+  // Downloads, chat images and converted files often have no capture date.
+  const createdAt = usableDate(m.creationTime) ?? usableDate(m.modificationTime);
+  if (createdAt === null) return null;
   const d = new Date(createdAt);
-  if (d.getFullYear() < 1990 || d.getFullYear() > new Date().getFullYear() + 1) return null;
   return {
     id: m.id,
     filename: m.filename ?? '',
     mediaType: m.mediaType === MediaType.VIDEO ? 'video' : 'image',
     width: m.width ?? 0,
     height: m.height ?? 0,
-    durationSec: m.duration ?? 0,
+    durationSec: seconds(m),
     createdAt,
     year: d.getFullYear(),
     month: d.getMonth() + 1,
@@ -75,14 +86,15 @@ function toPhoto(m: AssetMetadata): PhotoAsset | null {
     isFavorite: m.isFavorite,
     isScreenshot: !!m.mediaSubtypes?.includes(MediaSubtype.SCREENSHOT),
     isScreenRecording: !!m.mediaSubtypes?.includes(MediaSubtype.SCREEN_RECORDING),
+    isLive: !!m.mediaSubtypes?.includes(MediaSubtype.LIVE_PHOTO),
     estBytes: estimateBytes(m),
   };
 }
 
 export async function ensurePermission() {
-  const current = await getPermissionsAsync();
+  const current = await getPermissionsAsync(false, ['photo', 'video']);
   if (current.granted) return current;
-  return requestPermissionsAsync();
+  return requestPermissionsAsync(false, ['photo', 'video']);
 }
 
 export async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoAsset[]> {

@@ -1,21 +1,20 @@
-import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming,
-} from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { ProtractorWheel } from '@/components/ProtractorWheel';
-import {
-  MONTH_NAMES, deleteAssets, formatBytes, sumBytes, useLibrary, type PhotoAsset,
-} from '@/lib/media';
-import { hp, wp } from '@/lib/responsive';
+import { ArcWheel, type ArcItem } from '@/components/ArcWheel';
+import { GlassButton, Icon } from '@/components/Chrome';
+import { MonthCleaned } from '@/components/MonthCleaned';
+import { PhotoTile, tileSize } from '@/components/PhotoTile';
+import { FAN_CLOSE_MS, SimilarFan } from '@/components/SimilarFan';
+import { SwipeCard } from '@/components/SwipeCard';
+import { SwipeDeck } from '@/components/SwipeDeck';
+import { MONTH_NAMES, deleteAssets, formatBytes, sumBytes, useLibrary, type PhotoAsset } from '@/lib/media';
 import { useSettings } from '@/lib/settings';
-import { colors, serif } from '@/lib/theme';
+import { bestOf, dayLabel, useSimilarGroups, type PhotoGroup } from '@/lib/similar';
+import { useStage } from '@/lib/stage';
+import { useShake } from '@/lib/useShake';
 
 type SortMode = 'date' | 'size' | 'suggested' | 'favorites';
 const SORTS: { key: SortMode; label: string }[] = [
@@ -24,235 +23,281 @@ const SORTS: { key: SortMode; label: string }[] = [
   { key: 'suggested', label: 'Suggested' },
   { key: 'favorites', label: 'Favorites' },
 ];
+const CARD_X = 0.662;
+const NONE: PhotoAsset[] = [];
 
-function assetLabel(a: PhotoAsset): string | null {
-  if (a.isScreenshot) return 'Screenshot';
-  if (a.isScreenRecording) return 'Recording';
-  if (a.isFavorite) return 'Cover';
-  return null;
+type Step = { kind: 'delete' | 'keep'; ids: string[] };
+
+const suggested = (g: PhotoGroup) =>
+  Number(g.assets.length > 1 || g.assets.some((a) => a.isScreenshot || a.isScreenRecording));
+
+function sortGroups(groups: PhotoGroup[], sort: SortMode) {
+  const size = (g: PhotoGroup) => sumBytes(g.assets);
+  const favorite = (g: PhotoGroup) => Number(g.assets.some((a) => a.isFavorite));
+  switch (sort) {
+    case 'size': return [...groups].sort((a, b) => size(b) - size(a));
+    case 'favorites': return [...groups].sort((a, b) => favorite(b) - favorite(a));
+    case 'suggested': return [...groups].sort((a, b) => suggested(b) - suggested(a) || size(b) - size(a));
+    default: return groups;
+  }
 }
 
-/** Selected card: drag right to set aside, exactly like the video. */
-function DraggableCard({
-  asset, width, tinder, onSetAside, onKeep,
-}: {
-  asset: PhotoAsset; width: number; tinder: boolean;
-  onSetAside: (a: PhotoAsset) => void; onKeep: (a: PhotoAsset) => void;
-}) {
-  const dx = useSharedValue(0);
-  const crossed = useSharedValue(false);
-  const pan = Gesture.Pan()
-    .activeOffsetX([-14, 14])
-    .failOffsetY([-18, 18])
-    .onUpdate((e) => {
-      dx.value = tinder ? e.translationX : Math.max(0, e.translationX);
-      const now = dx.value > 100;
-      if (now !== crossed.value) {
-        crossed.value = now;
-        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
-      }
-    })
-    .onEnd((e) => {
-      if (tinder && (dx.value < -100 || e.velocityX < -900)) {
-        dx.value = withTiming(-width * 1.5, { duration: 230 }, (done) => {
-          if (done) runOnJS(onKeep)(asset);
-        });
-      } else if (dx.value > 100 || e.velocityX > 900) {
-        dx.value = withTiming(width * 1.5, { duration: 230 }, (done) => {
-          if (done) runOnJS(onSetAside)(asset);
-        });
-      } else {
-        dx.value = withSpring(0, { damping: 18, stiffness: 240 });
-      }
-      crossed.value = false;
-    });
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: dx.value }, { rotateZ: `${(dx.value / width) * 10}deg` }],
-  }));
-  const redStyle = useAnimatedStyle(() => ({ opacity: Math.min(0.5, Math.max(0, dx.value) / 220) }));
-  const greenStyle = useAnimatedStyle(() => ({ opacity: Math.min(0.5, Math.max(0, -dx.value) / 220) }));
-  const acceptStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, dx.value) / 90) }));
-  const rejectStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, -dx.value) / 90) }));
-  const label = assetLabel(asset);
-  return (
-    <GestureDetector gesture={pan}>
-      <Animated.View style={[styles.card, style]}>
-        <Image source={{ uri: asset.id }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <Animated.View style={[StyleSheet.absoluteFill, styles.red, redStyle]} />
-        <Animated.View style={[StyleSheet.absoluteFill, styles.green, greenStyle]} />
-        {tinder ? (
-          <>
-            <Animated.Text style={[styles.swipeTag, styles.acceptTag, acceptStyle]}>DELETE</Animated.Text>
-            <Animated.Text style={[styles.swipeTag, styles.rejectTag, rejectStyle]}>KEEP</Animated.Text>
-          </>
-        ) : null}
-        {label ? (
-          <View style={[styles.label, label === 'Cover' && styles.labelCover]}>
-            <Text style={[styles.labelText, label === 'Cover' && { color: '#000' }]}>{label}</Text>
-          </View>
-        ) : null}
-      </Animated.View>
-    </GestureDetector>
-  );
-}
-
-function PlainCard({ asset }: { asset: PhotoAsset }) {
-  const label = assetLabel(asset);
-  return (
-    <View style={styles.card}>
-      <Image source={{ uri: asset.id }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      {label ? (
-        <View style={[styles.label, label === 'Cover' && styles.labelCover]}>
-          <Text style={[styles.labelText, label === 'Cover' && { color: '#000' }]}>{label}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** Cleanup — protractor wheel: date + size inner ring, photos outer ring. */
 export default function Cleanup() {
-  const params = useLocalSearchParams<{ year: string; month: string; day?: string }>();
+  const params = useLocalSearchParams<{ year: string; month: string }>();
   const year = Number(params.year);
   const month = Number(params.month);
   const { years, removeAssets } = useLibrary();
-  const { width } = useWindowDimensions();
-  const [sort, setSort] = useState<SortMode>('suggested');
+  const tinder = useSettings((s) => s.tinderDelete);
+  const stage = useStage();
+  const { unit: u, edge } = stage;
+
+  const [sort, setSort] = useState<SortMode>('date');
   const [sortOpen, setSortOpen] = useState(false);
-  const [setAside, setSetAside] = useState<PhotoAsset[]>([]);
-  const [kept, setKept] = useState<PhotoAsset[]>([]);
-  const tinderDelete = useSettings((st) => st.tinderDelete);
-  const [selected, setSelected] = useState(0);
-  const [done, setDone] = useState<{ count: number; bytes: number } | null>(null);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [fan, setFan] = useState<{ key: string; closing: boolean } | null>(null);
+  const [done, setDone] = useState<number | null>(null);
+
+  const spread = useSharedValue(0);
+  const pull = useSharedValue(0);
 
   const monthAssets = useMemo(
-    () => years.find((y) => y.year === year)?.months.get(month) ?? [],
+    () => years.find((y) => y.year === year)?.months.get(month) ?? NONE,
     [years, year, month],
   );
+  const { groups, ready } = useSimilarGroups(monthAssets);
+  const setAside = useMemo(() => {
+    const ids = new Set(steps.filter((s) => s.kind === 'delete').flatMap((s) => s.ids));
+    return monthAssets.filter((a) => ids.has(a.id));
+  }, [monthAssets, steps]);
   const queue = useMemo(() => {
-    const remaining = monthAssets.filter((a) => !setAside.some((s) => s.id === a.id) && !kept.some((s) => s.id === a.id));
-    switch (sort) {
-      case 'size': return [...remaining].sort((a, b) => b.estBytes - a.estBytes);
-      case 'favorites': return [...remaining].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
-      case 'suggested':
-        return [...remaining].sort(
-          (a, b) =>
-            Number(b.isScreenshot || b.isScreenRecording) - Number(a.isScreenshot || a.isScreenRecording) ||
-            b.estBytes - a.estBytes,
-        );
-      default: return [...remaining].sort((a, b) => a.createdAt - b.createdAt);
-    }
-  }, [monthAssets, setAside, kept, sort]);
+    const gone = new Set(steps.flatMap((s) => s.ids));
+    const left = groups
+      .map((g) => ({ key: g.key, assets: g.assets.filter((a) => !gone.has(a.id)) }))
+      .filter((g) => g.assets.length);
+    return sortGroups(left, sort);
+  }, [groups, steps, sort]);
 
-  const cardW = Math.min(width * 0.30, 145);
-  const items = useMemo(
+  const fanGroup = fan ? queue.find((g) => g.key === fan.key) : undefined;
+
+  const items = useMemo<ArcItem[]>(
     () =>
-      queue.map((a, i) => ({
-        key: a.id,
-        label: `${a.month}.${String(a.day).padStart(2, '0')}`,
-        sublabel: formatBytes(a.estBytes),
-        card:
-          i === selected ? (
-            <DraggableCard
-              asset={a}
-              width={cardW}
-              tinder={tinderDelete}
-              onSetAside={(x) => setSetAside((s) => [...s, x])}
-              onKeep={(x) => setKept((s) => [...s, x])}
-            />
-          ) : (
-            <PlainCard asset={a} />
-          ),
-      })),
-    [queue, selected, cardW, tinderDelete],
+      queue.map((g) => {
+        const best = bestOf(g.assets, picks[g.key]);
+        const many = g.assets.length > 1;
+        return {
+          key: g.key,
+          label: dayLabel(best),
+          sublabel: many && fan?.key !== g.key ? `${g.assets.length} similar` : formatBytes(sumBytes(g.assets)),
+          ...tileSize(best, u),
+        };
+      }),
+    [queue, picks, fan?.key, u],
   );
 
-  const confirmDelete = () => {
-    if (!setAside.length) return;
-    Alert.alert(
-      `Delete ${setAside.length} items from ${MONTH_NAMES[month - 1]} ${year}?`,
-      `About ${formatBytes(sumBytes(setAside))}. They go to Recently Deleted first.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete', style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteAssets(setAside.map((a) => a.id));
-              removeAssets(setAside.map((a) => a.id));
-              setDone({ count: setAside.length, bytes: sumBytes(setAside) });
-              setSetAside([]);
-            } catch {
-              Alert.alert('Not deleted', 'System confirmation declined. Your picks are kept.');
-            }
-          },
-        },
-      ],
-    );
+  const act = (kind: Step['kind'], ids: string[]) => setSteps((s) => [...s, { kind, ids }]);
+  const undo = () => setSteps((s) => s.slice(0, -1));
+  useShake(steps.length > 0 && done === null, undo);
+
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const openFan = (key: string) => {
+    clearTimeout(closeTimer.current);
+    setFan({ key, closing: false });
+    spread.set(withTiming(1, { duration: 320 }));
+  };
+  const closeFan = () => {
+    if (!fan || fan.closing) return;
+    setFan({ key: fan.key, closing: true });
+    spread.set(withTiming(0, { duration: FAN_CLOSE_MS }));
+    closeTimer.current = setTimeout(() => setFan(null), FAN_CLOSE_MS);
+  };
+  const deleteInFan = (id: string) => {
+    act('delete', [id]);
+    if (fanGroup && fanGroup.assets.length <= 2) closeFan();
   };
 
-  if (done) {
+  const runDelete = async () => {
+    const bytes = sumBytes(setAside);
+    const ids = setAside.map((a) => a.id);
+    try {
+      await deleteAssets(ids);
+    } catch {
+      Alert.alert('Nothing was deleted', 'Your picks are still set aside.');
+      return;
+    }
+    removeAssets(ids);
+    setSteps((s) => s.filter((x) => x.kind === 'keep'));
+    setDone(bytes);
+  };
+  const confirmDelete = () => {
+    // iOS and Android 11+ show their own confirmation; older Android does not.
+    if (Platform.OS === 'android' && Number(Platform.Version) < 30) {
+      Alert.alert(`Delete ${setAside.length} items?`, 'This cannot be undone.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: runDelete },
+      ]);
+    } else {
+      runDelete();
+    }
+  };
+
+  const edgeStyle = useAnimatedStyle(() => ({ opacity: pull.get() }));
+  const trashStyle = useAnimatedStyle(() => ({
+    opacity: pull.get(), transform: [{ scale: 0.7 + pull.get() * 0.3 }],
+  }));
+
+  if (done !== null) {
     return (
-      <SafeAreaView style={styles.center}>
-        <Text style={styles.stamp}>{MONTH_NAMES[month - 1]} Cleaned ✓</Text>
-        <Text style={styles.muted}>{done.count} items · about {formatBytes(done.bytes)} freed</Text>
-        <Pressable style={styles.cta} onPress={() => router.back()}>
-          <Text style={styles.ctaText}>Back to flipbook</Text>
-        </Pressable>
-      </SafeAreaView>
+      <MonthCleaned
+        year={year}
+        month={month}
+        photos={monthAssets}
+        bytes={done}
+        onClose={() => router.back()}
+        onKeepCleaning={() => setDone(null)}
+      />
     );
   }
 
+  const renderCard = (index: number, active: boolean) => {
+    const g = queue[index];
+    const best = bestOf(g.assets, picks[g.key]);
+    const spares = g.assets.filter((a) => a.id !== best.id);
+    return (
+      <SwipeCard
+        enabled={active && !fan}
+        unit={u}
+        exitDistance={stage.width}
+        radius={u * 0.035}
+        pull={pull}
+        resetKey={g.assets.length}
+        behind={
+          spares.length ? (
+            <>
+              {spares.slice(0, 2).map((a, i) => (
+                <View
+                  key={a.id}
+                  style={[
+                    StyleSheet.absoluteFill,
+                    { opacity: 0.45, transform: [{ translateX: (i ? -1 : 1) * u * 0.012 }, { rotateZ: i ? '-4deg' : '4deg' }] },
+                  ]}>
+                  <PhotoTile asset={a} unit={u} />
+                </View>
+              ))}
+            </>
+          ) : undefined
+        }
+        onDelete={() => act('delete', spares.length ? spares.map((a) => a.id) : [best.id])}>
+        <PhotoTile asset={best} unit={u} starred={spares.length > 0 || best.isFavorite} count={spares.length ? g.assets.length : undefined} />
+      </SwipeCard>
+    );
+  };
+
+  const deleteButton = setAside.length ? (
+    <GlassButton label={`Delete ${setAside.length} items`} onPress={confirmDelete} style={[styles.delete, tinder && styles.deleteCompact]}>
+      <Text style={styles.deleteText}>Delete {setAside.length}</Text>
+      <Text style={styles.deleteSize}>about {formatBytes(sumBytes(setAside))}</Text>
+    </GlassButton>
+    ) : null;
+
   return (
     <View style={styles.root}>
-      {queue.length ? (
-        <ProtractorWheel
+      {!ready ? (
+        <View style={[styles.empty, { paddingRight: 32 + stage.insets.right }]}>
+          <ActivityIndicator color="#FFFFFF" />
+          <Text style={[styles.emptyText, { marginTop: 14 }]}>Looking for similar photos…</Text>
+        </View>
+      ) : tinder && queue.length ? (
+        <SwipeDeck
+          stage={stage}
+          groups={queue}
+          total={monthAssets.length}
+          picks={picks}
+          canUndo={steps.length > 0}
+          onVerdict={act}
+          onUndo={undo}
+        />
+      ) : queue.length ? (
+        <ArcWheel
           items={items}
-          cardW={cardW}
-          cardH={cardW * 1.72}
-          onSelect={setSelected}
+          stage={stage}
+          cardX={CARD_X}
+          spread={spread}
+          hiddenKey={fan?.key}
+          locked={!!fan}
+          onPressSelected={(i) => { if (queue[i].assets.length > 1) openFan(queue[i].key); }}
+          renderCard={renderCard}
         />
       ) : (
-        <View style={styles.center}>
-          <Text style={styles.muted}>All caught up for {MONTH_NAMES[month - 1]}.</Text>
+        <View style={[styles.empty, { paddingRight: 32 + stage.insets.right }]}>
+          <Text style={styles.emptyText}>
+            {monthAssets.length ? `That is everything in ${MONTH_NAMES[month - 1]}.` : `No photos in ${MONTH_NAMES[month - 1]} ${year}.`}
+          </Text>
         </View>
       )}
 
-      <SafeAreaView style={styles.overlay} pointerEvents="box-none">
-        <View style={styles.head} pointerEvents="box-none">
-          <Pressable style={styles.pill} onPress={() => router.back()}>
-            <Text style={styles.pillText}>‹ {year}</Text>
-          </Pressable>
-          <Pressable style={styles.circleBtn} onPress={() => setSortOpen(true)}>
-            <Text style={styles.circleIcon}>⇅</Text>
-          </Pressable>
-        </View>
-        <View style={styles.foot} pointerEvents="box-none">
-          <Pressable
-            style={styles.pill}
-            disabled={!setAside.length}
-            onPress={() => setSetAside((s) => s.slice(0, -1))}>
-            <Text style={styles.pillText}>↩ Undo</Text>
-          </Pressable>
-          <Text style={styles.muted}>{setAside.length} · {formatBytes(sumBytes(setAside))}</Text>
-          <Pressable
-            style={[styles.pill, setAside.length > 0 && styles.deleteBtn]}
-            disabled={!setAside.length}
-            onPress={confirmDelete}>
-            <Text style={styles.pillText}>Delete {setAside.length || ''}</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      {fan && fanGroup && !tinder ? (
+        <SimilarFan
+          assets={fanGroup.assets}
+          bestId={bestOf(fanGroup.assets, picks[fan.key]).id}
+          stage={stage}
+          cardX={CARD_X}
+          closing={fan.closing}
+          pull={pull}
+          onStar={(id) => setPicks((p) => ({ ...p, [fan.key]: id }))}
+          onDelete={deleteInFan}
+        />
+      ) : null}
 
-      <Modal visible={sortOpen} transparent animationType="fade" onRequestClose={() => setSortOpen(false)}>
+      <Animated.View pointerEvents="none" style={[styles.redEdge, { width: stage.insets.right + u * 0.3 }, edgeStyle]} />
+      <Animated.View pointerEvents="none" style={[styles.trash, { right: edge.right - 4, top: stage.centerY - 13 }, trashStyle]}>
+        <Icon name="trash" size={26} />
+      </Animated.View>
+
+      <View style={{ position: 'absolute', left: edge.left, top: edge.top }}>
+        <GlassButton
+          label="Back"
+          onPress={() => (fan ? closeFan() : router.back())}
+          style={{ paddingLeft: 12, paddingRight: 17 }}>
+          <Icon name="back" size={17} />
+          <Text style={styles.pillText}>{fanGroup ? dayLabel(fanGroup.assets[0]) : year}</Text>
+        </GlassButton>
+      </View>
+      {fan ? null : (
+        <View style={{ position: 'absolute', right: edge.right, top: edge.top, flexDirection: 'row', gap: 10 }}>
+          {tinder ? deleteButton : null}
+          <GlassButton label="Sort" onPress={() => setSortOpen(true)}><Icon name="sort" size={19} /></GlassButton>
+        </View>
+      )}
+
+      {tinder && queue.length ? null : <View pointerEvents="box-none" style={[styles.foot, { right: edge.right, bottom: edge.bottom }]}>
+        {fan && !fan.closing ? <Text style={styles.hint}>Tap to star the best · drag right to delete</Text> : null}
+        {steps.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={10} onPress={undo} style={styles.undo}>
+            <Icon name="shake" size={19} />
+            <Text style={styles.undoText}>Shake to undo</Text>
+          </Pressable>
+        ) : null}
+        {tinder ? null : deleteButton}
+      </View>}
+
+      <Modal
+        visible={sortOpen}
+        transparent
+        animationType="fade"
+        supportedOrientations={['portrait', 'landscape']}
+        onRequestClose={() => setSortOpen(false)}>
         <Pressable style={styles.sheetWrap} onPress={() => setSortOpen(false)}>
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { marginTop: edge.top + 56, marginRight: edge.right }]}>
             {SORTS.map((s) => (
               <Pressable
                 key={s.key}
+                accessibilityRole="button"
                 style={styles.sheetRow}
                 onPress={() => { setSort(s.key); setSortOpen(false); }}>
-                <Text style={styles.sheetText}>{sort === s.key ? '✓ ' : '   '}{s.label}</Text>
+                <Text style={styles.sheetText}>{s.label}</Text>
+                {sort === s.key ? <Icon name="check" size={15} /> : null}
               </Pressable>
             ))}
           </View>
@@ -263,59 +308,28 @@ export default function Cleanup() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000' },
-  center: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', gap: hp(2), padding: wp(6) },
-  overlay: { flex: 1, justifyContent: 'space-between' },
-  head: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: wp(5), paddingTop: hp(1) },
-  pill: {
-    backgroundColor: 'rgba(44,44,46,0.92)', borderRadius: 999,
-    paddingHorizontal: 18, paddingVertical: 12,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)',
+  root: { flex: 1, backgroundColor: '#000000', overflow: 'hidden' },
+  empty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  emptyText: { color: 'rgba(255,255,255,0.6)', fontSize: 16, textAlign: 'center' },
+  redEdge: {
+    position: 'absolute', right: 0, top: 0, bottom: 0,
+    backgroundImage: 'linear-gradient(270deg, rgba(150,16,12,0.95) 0%, rgba(90,8,6,0.55) 40%, rgba(0,0,0,0) 100%)',
   },
-  pillText: { color: '#fff', fontWeight: '600', fontSize: 15 },
-  circleBtn: {
-    width: 52, height: 52, borderRadius: 999, backgroundColor: 'rgba(44,44,46,0.92)',
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)',
-  },
-  circleIcon: { color: '#fff', fontSize: 20 },
-  foot: {
+  trash: { position: 'absolute' },
+  pillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  foot: { position: 'absolute', alignItems: 'flex-end', gap: 10 },
+  hint: { color: 'rgba(255,255,255,0.6)', fontSize: 13 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  undoText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  delete: { height: 54, borderRadius: 27, minWidth: 112, paddingHorizontal: 20, flexDirection: 'column', gap: 1 },
+  deleteCompact: { height: 48, borderRadius: 24, minWidth: 100, paddingHorizontal: 16 },
+  deleteText: { color: '#FF4B42', fontSize: 16, fontWeight: '700' },
+  deleteSize: { color: 'rgba(255,255,255,0.55)', fontSize: 11 },
+  sheetWrap: { flex: 1, alignItems: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { backgroundColor: '#242426', borderRadius: 22, paddingVertical: 8, minWidth: 200 },
+  sheetRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingBottom: 28,
+    paddingVertical: 13, paddingHorizontal: 18,
   },
-  deleteBtn: { backgroundColor: colors.red },
-  muted: { color: colors.muted, fontSize: 14 },
-  card: {
-    flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: '#1C1C1E',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)',
-    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 10 },
-  },
-  red: { backgroundColor: colors.red },
-  green: { backgroundColor: '#1ED760' },
-  swipeTag: {
-    position: 'absolute', top: 16, fontSize: 15, fontWeight: '900',
-    borderWidth: 2.5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
-    overflow: 'hidden',
-  },
-  acceptTag: { left: 12, color: '#FF3B30', borderColor: '#FF3B30', transform: [{ rotateZ: '-10deg' }] },
-  rejectTag: { right: 12, color: '#1ED760', borderColor: '#1ED760', transform: [{ rotateZ: '10deg' }] },
-  label: {
-    position: 'absolute', left: 10, bottom: 10,
-    backgroundColor: 'rgba(28,28,30,0.82)', borderRadius: 999,
-    paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.2)',
-  },
-  labelCover: { backgroundColor: '#FFD60A', left: undefined, right: 10, bottom: undefined, top: 10 },
-  labelText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  stamp: {
-    color: colors.green, fontFamily: serif, fontSize: 34,
-    borderWidth: 3, borderColor: colors.green, borderRadius: 14,
-    paddingHorizontal: 22, paddingVertical: 12, transform: [{ rotateZ: '-6deg' }],
-  },
-  cta: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 28, paddingVertical: 15 },
-  ctaText: { color: '#000', fontWeight: '700' },
-  sheetWrap: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'flex-end', padding: 20, paddingTop: 84 },
-  sheet: { backgroundColor: '#1C1C1E', borderRadius: 20, padding: 10, minWidth: 215 },
-  sheetRow: { paddingVertical: 13, paddingHorizontal: 14 },
-  sheetText: { color: '#fff', fontSize: 16 },
+  sheetText: { color: '#FFFFFF', fontSize: 16 },
 });
