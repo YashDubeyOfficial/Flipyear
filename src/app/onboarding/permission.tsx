@@ -4,11 +4,13 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLibrary } from '@/lib/media';
+import { useRecheckAccess } from '@/lib/useRecheckAccess';
 import { colors, serif } from '@/lib/theme';
 import { hp, wp } from '@/lib/responsive';
 
 export default function Permission() {
   const { status, scannedCount, scan } = useLibrary();
+  useRecheckAccess();
 
   useEffect(() => {
     if (status === 'ready') router.replace('/onboarding/result');
@@ -38,7 +40,7 @@ export default function Permission() {
           </>
         ) : (
           <Pressable style={styles.cta} onPress={scan}>
-            <Text style={styles.ctaText}>Allow photo access</Text>
+            <Text style={styles.ctaText}>Continue</Text>
           </Pressable>
         )}
       </View>

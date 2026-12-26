@@ -16,17 +16,16 @@ eas update:configure    # fills updates.url automatically
 ```
 After `eas init`, check app.json — placeholders should be replaced with the real ID.
 
-## Build once per channel (native build includes the update client)
-```bash
-eas build --profile preview --platform ios       # internal test build
-eas build --profile production --platform all    # store build
-```
+## Store builds
+Built by fastlane in GitHub Actions, not by EAS Build. See [docs/RELEASE.md](docs/RELEASE.md).
+Every such build listens to the `production` channel, set in app.json under
+`updates.requestHeaders`. The channels in eas.json apply only if you use `eas build`.
 
 ## Ship a JS/UI/animation fix over the air (no store review)
 ```bash
-eas update --branch preview --message "fix home wheel"       # testers on preview
-eas update --branch production --message "fix home wheel"    # store users
+eas update --channel production --environment production --message "fix home wheel"
 ```
+Or run the "OTA update" workflow on GitHub, which does the same.
 Users get it on next app load (checkAutomatically: ON_LOAD).
 
 ## Rules that matter
@@ -34,8 +33,5 @@ Users get it on next app load (checkAutomatically: ON_LOAD).
   upgrade = new native build + store submission.
 - runtimeVersion policy is `appVersion`: bump `version` in app.json for every
   native release, or old builds will receive incompatible updates.
-- Branch = channel mapping: preview build listens to `preview`,
-  production build listens to `production`. Keep them separate.
-- Rollback: `eas update --branch production --message "rollback"` after
-  reverting code, or republish a previous update from the EAS dashboard.
+- Rollback: `eas update:rollback`.
 - Check what users are running: `eas update:list --branch production`

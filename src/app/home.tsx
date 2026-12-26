@@ -9,10 +9,12 @@ import { YearOverview } from '@/components/YearOverview';
 import { suggestedCandidates, useLibrary } from '@/lib/media';
 import { themeColors, useSettings } from '@/lib/settings';
 import { leftPane, useStage } from '@/lib/stage';
+import { useRecheckAccess } from '@/lib/useRecheckAccess';
 
 /** Home: the year wheel. Tap the selected book to open it. Wide windows show the year beside it. */
 export default function Home() {
-  const { status, years, assets, scan } = useLibrary();
+  const { status, years, assets, scan, limited, chooseMorePhotos } = useLibrary();
+  useRecheckAccess();
   const theme = themeColors(useSettings((s) => s.theme));
   const full = useStage();
   const { box, edge } = full;
@@ -36,6 +38,9 @@ export default function Home() {
 
   if (status !== 'ready' || !years.length) {
     const busy = status === 'scanning' || status === 'idle';
+    const noneShared = status === 'ready' && limited;
+    const action = status === 'denied' ? 'Open Settings' : noneShared ? 'Choose photos' : 'Try again';
+    const act = () => (status === 'denied' ? Linking.openSettings() : noneShared ? chooseMorePhotos() : scan());
     return (
       <View style={[styles.center, { backgroundColor: theme.bg }]}>
         {busy ? <ActivityIndicator color={theme.text} size="large" /> : null}
@@ -46,14 +51,16 @@ export default function Home() {
               ? 'Flipbook Cleaner needs access to your photos.'
               : status === 'error'
                 ? 'Your photo library could not be read.'
-                : 'No photos yet. Take a few and come back.'}
+                : noneShared
+                  ? 'You have not shared any photos with Flipbook Cleaner yet.'
+                  : 'No photos yet. Take a few and come back.'}
         </Text>
         {busy ? null : (
           <GlassButton
-            label={status === 'denied' ? 'Open Settings' : 'Try again'}
-            onPress={() => (status === 'denied' ? Linking.openSettings() : scan())}
+            label={action}
+            onPress={act}
             style={{ paddingHorizontal: 22 }}>
-            <Text style={styles.buttonText}>{status === 'denied' ? 'Open Settings' : 'Try again'}</Text>
+            <Text style={styles.buttonText}>{action}</Text>
           </GlassButton>
         )}
       </View>

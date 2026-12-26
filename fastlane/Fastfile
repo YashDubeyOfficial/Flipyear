@@ -1,0 +1,168 @@
+require "base64"
+require "dotenv"
+require "json"
+
+ROOT = File.expand_path("..", __dir__)
+CREDENTIALS = File.join(ROOT, "credentials")
+ASC_KEY_FILE = File.join(CREDENTIALS, "AuthKey.p8")
+KEYSTORE_FILE = File.join(CREDENTIALS, "release.keystore")
+PLAY_KEY_FILE = File.join(CREDENTIALS, "play-service-account.json")
+
+# On GitHub the values are already in the environment. Locally they come from this file.
+Dotenv.load(File.join(CREDENTIALS, "credentials.env"))
+
+EXPO = JSON.parse(File.read(File.join(ROOT, "app.json")))["expo"]
+IOS_ID = EXPO["ios"]["bundleIdentifier"]
+ANDROID_ID = EXPO["android"]["package"]
+
+# Minutes since 1970: always goes up, on any machine, and stays under Google's limit.
+BUILD_NUMBER = (Time.now.to_i / 60).to_s
+
+DESTINATIONS = %w[build-only testing store].freeze
+
+def destination_from(options)
+  value = (options[:to] || "testing").to_s
+  UI.user_error!("Unknown destination '#{value}'. Use one of: #{DESTINATIONS.join(', ')}") unless DESTINATIONS.include?(value)
+  value
+end
+
+def require_credentials!(names, files)
+  missing = names.select { |name| ENV[name].to_s.strip.empty? }
+  missing += files.reject { |file| File.size?(file) }.map { |file| "credentials/#{File.basename(file)}" }
+  return if missing.empty?
+  UI.user_error!("Missing credentials: #{missing.join(', ')}. See docs/RELEASE.md")
+end
+
+# A store build without the real project ID could never receive OTA updates.
+def require_ota_configured!
+  return unless EXPO["updates"]["url"].include?("REPLACE_WITH") || EXPO["extra"]["eas"]["projectId"].include?("REPLACE_WITH")
+  UI.user_error!("EAS Update is not linked yet: app.json still has REPLACE_WITH_EAS_PROJECT_ID. See step 1 in docs/RELEASE.md")
+end
+
+# ios/ and android/ are generated. An existing folder is used as it is, never overwritten.
+def ensure_native_project(platform)
+  return if File.directory?(File.join(ROOT, platform))
+  Dir.chdir(ROOT) { sh("npx", "expo", "prebuild", "--platform", platform) }
+end
+
+platform :ios do
+  private_lane :api_key do
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: ASC_KEY_FILE
+    )
+  end
+
+  private_lane :sync_signing do |options|
+    match(
+      type: "appstore",
+      readonly: options[:readonly],
+      app_identifier: IOS_ID,
+      team_id: ENV["APPLE_TEAM_ID"],
+      git_url: ENV["MATCH_GIT_URL"],
+      git_basic_authorization: Base64.strict_encode64("x-access-token:#{ENV['MATCH_GIT_TOKEN']}"),
+      api_key: options[:api_key]
+    )
+  end
+
+  signing_names = %w[ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID MATCH_GIT_URL MATCH_GIT_TOKEN MATCH_PASSWORD]
+
+  desc "Run once on your Mac: create the Apple certificate and profile in the private certificates repo"
+  lane :certificates do
+    require_credentials!(signing_names, [ASC_KEY_FILE])
+    sync_signing(readonly: false, api_key: api_key)
+  end
+
+  desc "Build and upload. to: build-only | testing (TestFlight) | store (App Store, not submitted)"
+  lane :release do |options|
+    to = destination_from(options)
+    require_credentials!(signing_names, [ASC_KEY_FILE])
+    require_ota_configured!
+
+    setup_ci if is_ci
+    key = api_key
+    sync_signing(readonly: true, api_key: key)
+    ensure_native_project("ios")
+
+    workspace = Dir[File.join(ROOT, "ios", "*.xcworkspace")].first
+    UI.user_error!("No Xcode workspace in ios/. Did pod install fail?") unless workspace
+    scheme = File.basename(workspace, ".xcworkspace")
+    profile = ENV["sigh_#{IOS_ID}_appstore_profile-name"]
+
+    set_info_plist_value(
+      path: File.join(ROOT, "ios", scheme, "Info.plist"),
+      key: "CFBundleVersion",
+      value: BUILD_NUMBER
+    )
+    update_code_signing_settings(
+      path: File.join(ROOT, "ios", "#{scheme}.xcodeproj"),
+      use_automatic_signing: false,
+      # The template pins a development identity for this SDK, so it has to be replaced there.
+      sdk: "iphoneos*",
+      team_id: ENV["APPLE_TEAM_ID"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile
+    )
+    build_app(
+      workspace: workspace,
+      scheme: scheme,
+      configuration: "Release",
+      export_method: "app-store",
+      export_options: { provisioningProfiles: { IOS_ID => profile } },
+      output_directory: File.join(ROOT, "build", "ios"),
+      output_name: "app.ipa"
+    )
+
+    case to
+    when "testing"
+      upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
+    when "store"
+      # Creates the version page and uploads the build. You press "Submit for Review" yourself.
+      upload_to_app_store(
+        api_key: key,
+        app_version: EXPO["version"],
+        skip_metadata: true,
+        skip_screenshots: true,
+        run_precheck_before_submit: false,
+        submit_for_review: false,
+        force: true
+      )
+    end
+  end
+end
+
+platform :android do
+  desc "Build and upload. to: build-only | testing (internal track) | store (production, as a draft)"
+  lane :release do |options|
+    to = destination_from(options)
+    files = [KEYSTORE_FILE]
+    files << PLAY_KEY_FILE unless to == "build-only"
+    require_credentials!(%w[ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD], files)
+    require_ota_configured!
+
+    ensure_native_project("android")
+    gradle_file = File.join(ROOT, "android", "app", "build.gradle")
+    unless File.read(gradle_file).include?("@withAndroidRelease")
+      UI.user_error!("android/ was generated before release signing was added. Run this from a fresh clone, or use GitHub Actions.")
+    end
+
+    ENV["ANDROID_KEYSTORE_PATH"] = KEYSTORE_FILE
+    ENV["ANDROID_VERSION_CODE"] = BUILD_NUMBER
+    gradle(task: "bundle", build_type: "Release", project_dir: File.join(ROOT, "android"))
+    next if to == "build-only"
+
+    upload_to_play_store(
+      package_name: ANDROID_ID,
+      json_key: PLAY_KEY_FILE,
+      aab: File.join(ROOT, "android", "app", "build", "outputs", "bundle", "release", "app-release.aab"),
+      track: to == "store" ? "production" : "internal",
+      # Google only accepts drafts until the app is live. See docs/RELEASE.md
+      release_status: to == "store" || ENV["PLAY_INTERNAL_STATUS"].to_s.empty? ? "draft" : ENV["PLAY_INTERNAL_STATUS"],
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

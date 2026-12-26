@@ -1,0 +1,54 @@
+# Privacy policy for Flipbook Cleaner
+
+_Last updated: 26 December 2026_
+
+Flipbook Cleaner ("the app") turns the photos on your phone into year flipbooks and helps you
+clean up the ones you don't want. This policy explains what the app does with your data.
+
+## Your photos and videos
+
+- With your permission, the app reads your photos and videos, and details such as date, size
+  and type, to build the flipbooks and suggest items to clean up.
+- This all happens on your phone. Your photos and videos are not uploaded, and we never see them.
+- The app deletes only items you choose, and your phone asks you to confirm first where the
+  system supports it. On iPhone, deleted items go to Recently Deleted. On Android, they are
+  removed for good.
+- If you share a picture from the app, it goes to the app or person you pick.
+
+## What leaves your phone
+
+The app checks for updates through Expo (650 Industries, Inc.), which works as our service
+provider. The check sends:
+
+- a random ID for this installation of the app
+- the app version, platform and update details
+- your IP address, as with any internet request
+- the error text or failed update ID, if the app or an update failed to start
+
+We use this to deliver updates and find failures. It isn't linked to your identity and isn't
+used for advertising or tracking. See [Expo's privacy information](https://expo.dev/privacy-explained).
+
+The app has no account, no ads and no analytics of its own, and we don't sell data.
+
+## How long data is kept
+
+Settings and photo comparison results stay on your phone until you delete the app. Expo keeps
+update records under its own retention rules.
+
+## Your choices
+
+- Change or remove photo access at any time in your phone's settings.
+- Delete the app to remove everything it stored on your phone.
+- Contact us to ask about update records or have them deleted.
+
+## Children
+
+The app isn't directed at children under 13.
+
+## Changes
+
+If this policy changes, the new version appears on this page with a new date.
+
+## Contact
+
+Open an issue at https://github.com/YashDubeyOfficial/Flipyear/issues

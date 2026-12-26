@@ -22,7 +22,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.yashdubey.flipbookcleaner"
+      "package": "com.yashdubey.flipbookcleaner",
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "output": "server",
@@ -43,7 +47,7 @@
         "expo-media-library",
         {
           "photosPermission": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
-          "savePhotosPermission": "Save your recap videos to your photo library.",
+          "savePhotosPermission": "Flipbook Cleaner saves a picture to your photo library when you choose Save Image, for example your month summary.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo",
@@ -66,7 +70,8 @@
           ]
         }
       ],
-      "expo-video"
+      "expo-video",
+      "./plugins/withAndroidRelease"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -79,7 +84,10 @@
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
-      "url": "https://u.expo.dev/REPLACE_WITH_EAS_PROJECT_ID"
+      "url": "https://u.expo.dev/REPLACE_WITH_EAS_PROJECT_ID",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "extra": {
       "eas": {

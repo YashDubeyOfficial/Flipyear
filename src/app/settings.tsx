@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
 import {
-  Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
+  Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { storage, useLibrary } from '@/lib/media';
 import { themeColors, useSettings } from '@/lib/settings';
 import { serif } from '@/lib/theme';
 
 export default function Settings() {
-  const { assets, scan } = useLibrary();
+  const { assets, scan, limited, chooseMorePhotos } = useLibrary();
   const { theme, setTheme, tinderDelete, setTinderDelete } = useSettings();
   const c = themeColors(theme);
 
@@ -18,8 +19,15 @@ export default function Settings() {
       label: 'Replay tutorial',
       action: () => { storage.set('onboarding.done', false); router.replace('/onboarding/try'); },
     },
+    ...(limited
+      ? [
+          { label: 'Choose more photos', action: () => { chooseMorePhotos(); } },
+          { label: 'Give access to all photos', action: () => { Linking.openSettings(); } },
+        ]
+      : []),
     { label: 'Rescan photo library', action: () => { scan(); router.back(); } },
     { label: 'Go Pro', action: () => router.push('/paywall') },
+    { label: 'Privacy policy', action: () => { Linking.openURL(PRIVACY_POLICY_URL); } },
   ];
 
   return (
@@ -31,6 +39,7 @@ export default function Settings() {
       <Text style={[styles.title, { color: c.text }]}>Settings</Text>
       <Text style={[styles.muted, { color: c.muted }]}>
         {assets.length} photos and videos indexed · 100% on-device, no uploads.
+        {limited ? ' You shared only selected photos, so the rest are not shown.' : ''}
       </Text>
 
       <View style={[styles.row, { backgroundColor: c.panel }]}>

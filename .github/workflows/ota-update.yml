@@ -1,0 +1,62 @@
+name: OTA update
+
+# Sends JavaScript, style and image changes to installed apps with EAS Update.
+# Native changes need the "Store release" workflow instead.
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What changed
+        type: string
+        required: true
+      platform:
+        description: Which apps get it
+        type: choice
+        options: [all, ios, android]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check the setup
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The EXPO_TOKEN secret is missing. See step 1 in docs/RELEASE.md"
+            exit 1
+          fi
+          if grep -q REPLACE_WITH_EAS_PROJECT_ID app.json; then
+            echo "::error::EAS Update is not linked yet. See step 1 in docs/RELEASE.md"
+            exit 1
+          fi
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Publish
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MESSAGE: ${{ inputs.message }}
+          PLATFORM: ${{ inputs.platform }}
+        run: >
+          npx --yes eas-cli@28.5.0 update
+          --channel production
+          --environment production
+          --platform "$PLATFORM"
+          --message "$MESSAGE"
+          --non-interactive

@@ -14,6 +14,9 @@ npm start               # then open the dev build
 ```
 Expo Go will not work for the full app (native modules).
 
+## Release it
+Store builds, OTA updates and credentials: [docs/RELEASE.md](docs/RELEASE.md)
+
 ## What's wired
 - Real library scan (paged Query.exeForMetadata), grouped year → month → day
 - Onboarding: permission → "Your Flipbook / free up X" → Try-it-now drag tutorial

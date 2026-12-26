@@ -4,10 +4,13 @@ import {
   MediaSubtype,
   MediaType,
   Query,
+  addListener,
   getPermissionsAsync,
+  presentPermissionsPicker,
   requestPermissionsAsync,
   type AssetMetadata,
 } from 'expo-media-library';
+import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import { create } from 'zustand';
 
@@ -187,16 +190,25 @@ type LibraryState = {
   assets: PhotoAsset[];
   years: YearGroup[];
   scannedCount: number;
+  /** The user shared only selected photos, not the whole library. */
+  limited: boolean;
   error?: string;
   scan: () => Promise<void>;
+  /** Scans if access was granted meanwhile, for example in Settings. Never shows the system prompt. */
+  recheckAccess: () => Promise<void>;
+  /** Opens the system sheet for picking which photos are shared, then rescans. */
+  chooseMorePhotos: () => Promise<void>;
   removeAssets: (ids: string[]) => void;
 };
+
+let pickerChange: ReturnType<typeof addListener> | undefined;
 
 export const useLibrary = create<LibraryState>((set, get) => ({
   status: 'idle',
   assets: [],
   years: [],
   scannedCount: 0,
+  limited: false,
   scan: async () => {
     if (get().status === 'scanning') return;
     set({ status: 'scanning', scannedCount: 0, error: undefined });
@@ -206,11 +218,31 @@ export const useLibrary = create<LibraryState>((set, get) => ({
         set({ status: 'denied' });
         return;
       }
+      set({ limited: perm.accessPrivileges === 'limited' });
       const assets = await scanLibrary((n) => set({ scannedCount: n }));
       set({ assets, years: groupByYear(assets), status: 'ready', scannedCount: assets.length });
     } catch (e) {
       set({ status: 'error', error: e instanceof Error ? e.message : String(e) });
     }
+  },
+  recheckAccess: async () => {
+    const perm = await getPermissionsAsync(false, ['photo', 'video']);
+    if (perm.granted) await get().scan();
+  },
+  chooseMorePhotos: async () => {
+    if (Platform.OS === 'ios') {
+      // iOS returns as soon as the sheet opens, so wait for the library to report the new picks.
+      pickerChange?.remove();
+      pickerChange = addListener(() => {
+        pickerChange?.remove();
+        pickerChange = undefined;
+        get().scan();
+      });
+      await presentPermissionsPicker();
+      return;
+    }
+    await presentPermissionsPicker();
+    await get().scan();
   },
   removeAssets: (ids) => {
     const drop = new Set(ids);

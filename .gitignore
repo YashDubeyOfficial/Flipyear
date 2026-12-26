@@ -41,3 +41,19 @@ example
 # generated native folders
 /ios
 /android
+
+# release credentials: only the template and its readme are tracked
+/credentials/*
+!/credentials/credentials.env.example
+!/credentials/README.md
+*.keystore
+*.aab
+*.ipa
+*.dSYM.zip
+
+# fastlane / bundler output
+/build/
+/fastlane/report.xml
+/fastlane/README.md
+/vendor/bundle/
+/.bundle/
