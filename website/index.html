@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flipsy: your photos, as books</title>
+<meta name="claude:search" content="Landing page for Flipsy, a photo gallery, yearbook and cleaner app for iPhone and Android. Scrolling spins a wheel of year books, turns the pages of a 2026 calendar and opens a folding phone; visitors can swipe sample photos to keep or delete them and try a sample search. Black and light grey with colour from the photos. Also known as: product page, app website, scroll story.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Flipsy turns the photos on your phone into year books, and helps you clear out the ones you don't want. Coming soon to iPhone and Android.">
+<meta property="og:title" content="Flipsy: your photos, as books">
+<meta property="og:description" content="Year books from your camera roll, and a quick way to clear it out. Coming soon to iPhone and Android.">
+<meta property="og:image" content="img/share.png">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="#top"><img src="img/icon.webp" alt="" width="32" height="32">Flipsy</a>
+  <nav aria-label="Sections"><a href="#film">Film</a><a href="#calendar">Calendar</a><a href="#cleanup">Clean up</a><a href="#search">Search</a><a href="#albums">Albums</a><a href="#privacy">Privacy</a></nav>
+</header>
+
+<main id="main">
+<section class="hero scene" id="top" style="--len:260">
+  <div class="stick">
+    <div class="wheel" id="wheel" aria-hidden="true"></div>
+    <div class="copy">
+      <h1 class="big" data-words>Your photos, <span>as books.</span></h1>
+      <p class="lead">Flipsy turns your camera roll into a book for every year, and helps you clear out what you don't need.</p>
+      <p class="row"><a class="btn" href="#film">Watch the film</a><span class="soon">Coming soon to iPhone and Android</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="film" id="film">
+  <div class="tilt" id="tilt">
+    <video id="video" playsinline muted loop preload="none" aria-label="Flipsy film, 36 seconds: photos gather into year books, a calendar turns its pages, photos are swiped to keep or delete, and a folding phone opens."></video>
+    <button class="btn" id="sound" type="button">Play with sound</button>
+  </div>
+</section>
+
+<section class="calendar scene" id="calendar" style="--len:620">
+  <div class="stick" id="desk">
+    <div class="shade"></div>
+    <div class="copy">
+      <h2 class="big" data-words>Every month, a page.</h2>
+      <p class="lead">Each day shows a photo you took. Tap a date in the app to see the rest.</p>
+    </div>
+    <div class="bookbox" id="bookbox" aria-hidden="true"></div>
+    <div class="months" id="months" role="group" aria-label="Turn to a month"></div>
+  </div>
+</section>
+
+<section class="swipe light" id="cleanup">
+  <h2 class="big" data-words>Swipe left to keep. <span>Right to delete.</span></h2>
+  <div class="deckrow">
+    <button class="act keep" id="keep" type="button"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Keep</button>
+    <div class="deck" id="deck" tabindex="0" role="group" aria-label="Sample photos. Press the left arrow to keep, the right arrow to delete."></div>
+    <button class="act del" id="del" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>Delete</button>
+  </div>
+  <p class="tally"><b id="day">July 1</b><span id="count" aria-live="polite">Try it. These are sample photos.</span><button class="text" id="undo" type="button" disabled>Undo</button></p>
+</section>
+
+<section class="similar scene light" id="similar" style="--len:210">
+  <div class="stick">
+    <div class="copy">
+      <h2 class="big" data-words>Four shots. <span>One keeper.</span></h2>
+      <p class="lead">Flipsy stacks photos that look alike. Tap the best one and the others are ready to go.</p>
+      <p class="row"><button class="btn dark" id="simgo" type="button">Delete the other 3</button></p>
+    </div>
+    <div class="pile" id="pile" role="group" aria-label="Choose the photo to keep"></div>
+  </div>
+</section>
+
+<section class="search scene" id="search" style="--len:300">
+  <div class="stick">
+    <div class="tiles" id="tiles" aria-hidden="true"></div>
+    <div class="veil"></div>
+    <div class="ask">
+      <h2 class="big" data-words>Describe it. There it is.</h2>
+      <div class="field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span id="typed">sunset at the beach</span><i></i></div>
+      <div class="chips" id="chips" role="group" aria-label="Sample searches"></div>
+      <p class="fine">Sample photos and results. Searching with a sentence needs a one-time download of about 162 MB. After that it runs on your phone.</p>
+    </div>
+  </div>
+</section>
+
+<section class="albums" id="albums">
+  <div class="wall" id="wall" aria-hidden="true"></div>
+  <div class="copy">
+    <h2 class="big" data-words>Albums that <span>sort themselves.</span></h2>
+    <p class="lead">Trips, people, pets and places you love. Flipsy groups them for you, with nothing to tag.</p>
+  </div>
+</section>
+
+<section class="fold scene light" id="fold" style="--len:360">
+  <div class="stick">
+    <h2 class="big" id="foldhead"><span class="one">Opens up with you.</span><span class="two">Light or dark.</span></h2>
+    <div class="phonebox" id="phonebox" role="img" aria-label="Flipsy on a folding phone. Closed, it shows the year wheel. Open, the wheel sits beside the twelve months of 2026, in a dark or a light theme."></div>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <p class="read" id="read">Your photos are never uploaded. Flipsy finds faces, trips and lookalikes right on your phone. No account. No ads.</p>
+  <dl>
+    <div><dt>A bin with a lock</dt><dd>It opens with your face, fingerprint or passcode. You can lock the whole app too.</dd></div>
+    <div><dt>About 30 days to change your mind</dt><dd>On Android 11 or later, restore photos in Flipsy. On iPhone, restore them from Recently Deleted in Photos.</dd></div>
+    <div><dt>You choose what goes</dt><dd>Flipsy only deletes the photos and videos you pick.</dd></div>
+  </dl>
+</section>
+
+<section class="end light">
+  <img class="icon" id="icon" src="img/icon.webp" alt="Flipsy app icon: a white calendar page curling over a blue sky" width="160" height="160" loading="lazy">
+  <h2 class="big">Flipsy</h2>
+  <p class="lead">Coming soon to iPhone and Android.</p>
+  <p class="fine">Needs iOS 17 or Android 8.0, or later.</p>
+</section>
+</main>
+
+<footer class="light">
+  <p>© 2026 Flipsy</p>
+  <p><a href="https://github.com/YashDubeyOfficial/Flipyear/blob/main/PRIVACY.md">Privacy policy</a></p>
+  <p>Screens and photos on this page are samples.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

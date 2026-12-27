@@ -1,0 +1,136 @@
+Flipsy website: where things come from
+
+Code: written for Flipsy. No UI library is used. The scroll and text effects are inspired by Aceternity UI and React Bits, with no code copied from them.
+Font: Inter, SIL Open Font License 1.1 (fonts/OFL.txt). The files here hold only the characters the page needs.
+Film and screens: made for Flipsy (see marketing/).
+Photos: free for commercial use, credit not required. The licences don't promise that the people shown signed a model release, so never suggest that a person in a picture uses or recommends Flipsy.
+  Unsplash License: https://unsplash.com/license
+  CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Photo names in img/ start with the date in the first column, without the century.
+
+PHOTOS (file | photographer | page | licence)
+20210221_081417.jpg | Thomas Lefebvre | https://unsplash.com/photos/aRXPJnXQ9lU | Unsplash License
+20210511_131342.jpg | Cornelia Büchse | https://unsplash.com/photos/7eu-KaAJwks | Unsplash License
+20210814_171134.jpg | Olenka Kotyk | https://unsplash.com/photos/eqsEZNCm4-c | Unsplash License
+20220215_201125.jpg | Jeff Sheldon | https://unsplash.com/photos/9EwxGJdTJNo | Unsplash License
+20220508_191104.jpg | Yamon  Figurs | https://unsplash.com/photos/2zlxFmByClI | Unsplash License
+20221002_134057.jpg | lee Scott | https://unsplash.com/photos/_VTgctRg0tA | Unsplash License
+20230208_163721.jpg | Antoine Beauvillain | https://unsplash.com/photos/0Kw44ElHN3A | Unsplash License
+20230720_091300.jpg | Rachel Davis | https://unsplash.com/photos/tn2rBnvIl9I | Unsplash License
+20231012_164423.jpg | Gabriel Garcia Marengo | https://unsplash.com/photos/a9nu_KeLdm8 | Unsplash License
+20240812_095153.jpg | Jordan McQueen | https://unsplash.com/photos/1vsFPX_DLTM | Unsplash License
+20241114_090100.jpg | Marcelo Quinan | https://unsplash.com/photos/R3pUGn5YiTg | Unsplash License
+20241116_121600.jpg | Jared Erondu | https://unsplash.com/photos/j4PaE7E2_Ws | Unsplash License
+20250502_091236.jpg | Fré Sonneveld | https://unsplash.com/photos/1rZcfdsjoR4 | Unsplash License
+20250614_132400.jpg | Stefan Kunze | https://unsplash.com/photos/1-C334jLxG0 | Unsplash License
+20251009_092800.jpg | Anders Jildén | https://unsplash.com/photos/nrLtvA05jk8 | Unsplash License
+20260102_115155.jpg | Alex Andrews | https://stocksnap.io/photo/ginger-cat-G8YFG3OSZ4 | CC0 1.0
+20260103_152135.jpg | Justin Leibow | https://unsplash.com/photos/ZJsseAxEcqM | Unsplash License
+20260112_125845.jpg | Jared Erondu | https://unsplash.com/photos/LoMs1_wq3tU | Unsplash License
+20260115_201731.jpg | Go Wild | https://unsplash.com/photos/V0yAek6BgGk | Unsplash License
+20260204_145102.jpg | Ryan Mcguire | https://unsplash.com/photos/N-1XGL54pQg | Unsplash License
+20260206_150933.jpg | Sonja Langford | https://unsplash.com/photos/RQHzRELE2Ss | Unsplash License
+20260207_162143.jpg | André Spieker | https://unsplash.com/photos/8wTPqxlnKM4 | Unsplash License
+20260214_103929.jpg | Direct Media | https://stocksnap.io/photo/family-playing-AJU8ODUJSV | CC0 1.0
+20260217_174405.jpg | Teddy Tavan | https://stocksnap.io/photo/female-friends-SXJ2NPC619 | CC0 1.0
+20260218_184428.jpg | Carli Jean | https://unsplash.com/photos/UWRqlJcDCXA | Unsplash License
+20260307_163253.jpg | Paula Borowska | https://unsplash.com/photos/OM7CvKnhjfs | Unsplash License
+20260309_153335.jpg | E+N Photographies | https://unsplash.com/photos/GYumuBnTqKc | Unsplash License
+20260311_193540.jpg | Rula Sibai | https://unsplash.com/photos/-vq7mi4oF0s | Unsplash License
+20260314_171319.jpg |  | https://stocksnap.io/photo/man-casual-UU0ROKGJW2 | CC0 1.0
+20260319_121942.jpg | Shannon Richards | https://unsplash.com/photos/jJzmexjwfGE | Unsplash License
+20260403_165825.jpg | Daria Shevtsova | https://stocksnap.io/photo/friends-talking-JQCWIM78PZ | CC0 1.0
+20260406_163317.jpg | Jeffrey Deng | https://unsplash.com/photos/h6t2dbYgDuc | Unsplash License
+20260412_113512.jpg | Family Moments | https://stocksnap.io/photo/family-portrait-RZ0ARMUB77 | CC0 1.0
+20260419_093200.jpg | Pineapples | https://unsplash.com/photos/t-W4_309hi8 | Unsplash License
+20260420_120647.jpg | Leigh Kendell | https://unsplash.com/photos/-So60UAgCtU | Unsplash License
+20260421_121516.jpg | Leigh Kendell | https://unsplash.com/photos/-So60UAgCtU | Unsplash License
+20260421_140134.jpg | Gabriel Santiago | https://unsplash.com/photos/1vYkQVDWXl0 | Unsplash License
+20260514_092800.jpg | Chris Brignola | https://unsplash.com/photos/n7n-nkadHRM | Unsplash License
+20260514_101000.jpg | Lucas Theis | https://unsplash.com/photos/MO-30jajbrM | Unsplash License
+20260515_110400.jpg | Ramiro Checchi | https://unsplash.com/photos/BpN4qo98j-Y | Unsplash License
+20260516_132000.jpg | Samuel Zeller | https://unsplash.com/photos/9RqA6tnT0gA | Unsplash License
+20260517_150000.jpg | Julia Caesar | https://unsplash.com/photos/asct7UP3YDE | Unsplash License
+20260601_151611.jpg | Alexandr Schwarz | https://unsplash.com/photos/2eNAQUigzI0 | Unsplash License
+20260603_190048.jpg | Greg Rakozy | https://unsplash.com/photos/0LU4vO5iFpM | Unsplash License
+20260605_153445.jpg | Freestocks.org | https://stocksnap.io/photo/dog-puppy-ZBKV58494D | CC0 1.0
+20260606_081114.jpg | Ilya | https://unsplash.com/photos/D62hQefhteg | Unsplash License
+20260607_124922.jpg | Sebastien Gabriel | https://unsplash.com/photos/6p6WDodvR2Y | Unsplash License
+20260609_164433.jpg | Daniela Cuevas | https://unsplash.com/photos/t7YycgAoVSw | Unsplash License
+20260612_163948.jpg | Jairo Alzate | https://stocksnap.io/photo/dog-puppy-19KEJ58BB9 | CC0 1.0
+20260613_102554.jpg | Cristian Baron | https://unsplash.com/photos/dPFaq7RVzbQ | Unsplash License
+20260614_204457.jpg | Sebastian Boguszewicz | https://unsplash.com/photos/YG_Fxyqz9xg | Unsplash License
+20260616_110526.jpg | Jenna Beekhuis | https://unsplash.com/photos/Bm0Ja6LZWl4 | Unsplash License
+20260618_192408.jpg | Jay Mantri | https://stocksnap.io/photo/dogs-animals-63348D1909 | CC0 1.0
+20260620_161140.jpg | Matt Moloney | https://stocksnap.io/photo/woman-portrait-XKNXHW017D | CC0 1.0
+20260621_152912.jpg | Joshua Earle | https://unsplash.com/photos/Dwheufds6kQ | Unsplash License
+20260623_185658.jpg | Thomas Lefebvre | https://unsplash.com/photos/V63oM8OPJSo | Unsplash License
+20260626_082435.jpg | Stefanus Martanto Setyo Husodo | https://unsplash.com/photos/GKR1tBkmW3M | Unsplash License
+20260628_174156.jpg | Andrew Pons | https://stocksnap.io/photo/dog-pet-JVSG0V22X6 | CC0 1.0
+20260701_195353.jpg | Drew Hays | https://unsplash.com/photos/e6Fi_FBMfY0 | Unsplash License
+20260702_172820.jpg | Matthew Clark | https://unsplash.com/photos/_IMinUHfUs0 | Unsplash License
+20260703_095302.jpg | Michal Kulesza | https://stocksnap.io/photo/goldenretreiver-dog-YAG9NYBYZW | CC0 1.0
+20260704_125538.jpg | Rob Bye | https://unsplash.com/photos/OlZ1nWLEEgM | Unsplash License
+20260705_100038.jpg | Direct Media | https://stocksnap.io/photo/family-breakfast-ERWVLD9KER | CC0 1.0
+20260708_084345.jpg | Joschko Hammermann | https://unsplash.com/photos/eHtM8lZrU2A | Unsplash License
+20260709_123622.jpg | Luca Zanon | https://unsplash.com/photos/aViOQZzikVs | Unsplash License
+20260711_124150.jpg | Michal Kulesza | https://stocksnap.io/photo/dog-pet-4T0BQID9GS | CC0 1.0
+20260712_170141.jpg | Abigail  Keenan | https://unsplash.com/photos/8jqna7aA-vs | Unsplash License
+20260714_102529.jpg | Paul E. Harrer | https://unsplash.com/photos/TI-B-TNYJMU | Unsplash License
+20260716_110149.jpg | Geoffrey Arduini | https://unsplash.com/photos/VOmYzrXpR_4 | Unsplash License
+20260717_121549.jpg | JillHeyer | https://stocksnap.io/photo/dog-australianshepherd-FTJIGDUJ9B | CC0 1.0
+20260718_160919.jpg | Matt Moloney | https://stocksnap.io/photo/woman-portrait-NCT0MAJ5LE | CC0 1.0
+20260719_105003.jpg | David Marcu | https://unsplash.com/photos/oyrtK2hJqBY | Unsplash License
+20260721_180728.jpg | Ma. Alejandra | https://unsplash.com/photos/TDahcrcPhhA | Unsplash License
+20260722_094034.jpg | Loudge | https://unsplash.com/photos/VfIYjO8P_24 | Unsplash License
+20260724_184051.jpg | Lukasz Kowalewski | https://stocksnap.io/photo/dog-tongue-REEH401AJS | CC0 1.0
+20260725_185239.jpg | Helena Lopes | https://stocksnap.io/photo/group-friends-M16QHPDGYJ | CC0 1.0
+20260728_130443.jpg | Cameron Kirby | https://unsplash.com/photos/n3t4fIuVzLA | Unsplash License
+20260730_111252.jpg | Keith Misner | https://unsplash.com/photos/v99lFTVp_ws | Unsplash License
+20260802_165052.jpg | Paul Jarvis | https://unsplash.com/photos/3MtiSMdnoCo | Unsplash License
+20260806_092500.jpg | Alexey Topolyanskiy | https://unsplash.com/photos/-oWyJoSqBRM | Unsplash License
+20260806_100400.jpg | Wolfgang Lutz | https://unsplash.com/photos/yOujaSETXlo | Unsplash License
+20260807_110000.jpg | Philippe Wuyts | https://unsplash.com/photos/_h7aBovKia4 | Unsplash License
+20260808_132500.jpg | Jasper van der Meij | https://unsplash.com/photos/Xo3uIN_Q1Y0 | Unsplash License
+20260809_114113.jpg | André Spieker | https://unsplash.com/photos/8wTPqxlnKM4 | Unsplash License
+20260809_114116.jpg | André Spieker | https://unsplash.com/photos/8wTPqxlnKM4 | Unsplash License
+20260809_114119.jpg | André Spieker | https://unsplash.com/photos/8wTPqxlnKM4 | Unsplash License
+20260809_114122.jpg | André Spieker | https://unsplash.com/photos/8wTPqxlnKM4 | Unsplash License
+20260809_141200.jpg | Roberto Nickson | https://unsplash.com/photos/7BjmDICVloE | Unsplash License
+20260809_150500.jpg | Andras Toth | https://unsplash.com/photos/E9CrQou9K0Y | Unsplash License
+20260810_162600.jpg | Bec Brown | https://unsplash.com/photos/7RIm0GqvvkM | Unsplash License
+20260812_154407.jpg | Lechon Kirb | https://unsplash.com/photos/yvx7LSZSzeo | Unsplash License
+20260812_154410.jpg | Lechon Kirb | https://unsplash.com/photos/yvx7LSZSzeo | Unsplash License
+20260812_154413.jpg | Lechon Kirb | https://unsplash.com/photos/yvx7LSZSzeo | Unsplash License
+20260812_154416.jpg | Lechon Kirb | https://unsplash.com/photos/yvx7LSZSzeo | Unsplash License
+20260814_132920.jpg | David Marcu | https://unsplash.com/photos/7dwwcdv7wc4 | Unsplash License
+20260816_181306.jpg | Skitter Photo | https://stocksnap.io/photo/cat-pet-C6FB7E9253 | CC0 1.0
+20260818_195552.jpg | Ales Krivec | https://unsplash.com/photos/e5SLMOjckxo | Unsplash License
+20260819_094825.jpg | Glen Carrie | https://unsplash.com/photos/FjjUVn_KHLU | Unsplash License
+20260819_094828.jpg | Glen Carrie | https://unsplash.com/photos/FjjUVn_KHLU | Unsplash License
+20260819_094831.jpg | Glen Carrie | https://unsplash.com/photos/FjjUVn_KHLU | Unsplash License
+20260821_204159.jpg | Samantha Sophia | https://unsplash.com/photos/NaWKMlp3tVs | Unsplash License
+20260822_190713.jpg | Kimberly Richards | https://unsplash.com/photos/gXSFnk2a9V4 | Unsplash License
+20260825_115724.jpg | Andrew E Weber | https://stocksnap.io/photo/cat-eyes-05DMCHNN56 | CC0 1.0
+20260829_091934.jpg | Lechon Kirb | https://unsplash.com/photos/yvx7LSZSzeo | Unsplash License
+20260904_162926.jpg | Rula Sibai | https://unsplash.com/photos/nIkuMWT4Imc | Unsplash License
+20260906_103601.jpg | Matthew Wiebe | https://unsplash.com/photos/U5rMrSI7Pn4 | Unsplash License
+20260906_103604.jpg | Matthew Wiebe | https://unsplash.com/photos/U5rMrSI7Pn4 | Unsplash License
+20260906_103607.jpg | Matthew Wiebe | https://unsplash.com/photos/U5rMrSI7Pn4 | Unsplash License
+20260914_121530.jpg | Danka & Peter | https://unsplash.com/photos/tvicgTdh7Fg | Unsplash License
+20260917_094410.jpg | Rafael Fabricio | https://unsplash.com/photos/nKRVmvjW3rE | Unsplash License
+20260919_203607.jpg | Mayur Gala | https://unsplash.com/photos/2PODhmrvLik | Unsplash License
+20261002_081209.jpg | Ales Krivec | https://unsplash.com/photos/hLxqYJspAkE | Unsplash License
+20261008_143901.jpg | kazuend | https://unsplash.com/photos/tVCu6V-IcSI | Unsplash License
+20261009_084318.jpg | Clarisse Meyer | https://stocksnap.io/photo/people-friends-EVSKT1I1QG | CC0 1.0
+20261010_104449.jpg | Nicholas Swanson | https://unsplash.com/photos/d19by2PLaPc | Unsplash License
+20261017_162006.jpg | Niko Virtanen | https://nikovirtanen.com | Unsplash License
+20261112_192215.jpg | Joshua Earle | https://unsplash.com/photos/YxJ5AfKFgFE | Unsplash License
+20261118_140124.jpg | Matt Moloney | https://stocksnap.io/photo/smiling-man-3LMPSCJQGQ | CC0 1.0
+20261120_095432.jpg | Nelly Volkovich | https://unsplash.com/photos/ZSMgNjYrHRM | Unsplash License
+20261121_124512.jpg | Jordan Sanchez | https://unsplash.com/photos/sLraJyotfeY | Unsplash License
+20261218_115434.jpg | Matthew Skinner | https://unsplash.com/photos/t05kfHeygbE | Unsplash License
+20261221_103413.jpg | Caleb George | https://unsplash.com/photos/BrXiun04yr4 | Unsplash License
+20261222_145233.jpg | Sebastien Gabriel | https://unsplash.com/photos/FxU8KV7psMY | Unsplash License
+20261224_172652.jpg | Benjamin Combs | https://unsplash.com/photos/hiAdjnXZxl8 | Unsplash License
