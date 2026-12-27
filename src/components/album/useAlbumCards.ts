@@ -87,6 +87,8 @@ export function useAlbumCards(albums: Album[], width: number, height: number) {
   const wanted = useRef<number[]>([]);
   const busy = useRef(new Set<number>());
   const session = useRef(0);
+  /** What the workers draw. A worker started before the newest render must not use its older album list. */
+  const latest = useRef({ albums, w: 1, h: 1, scale: 1 });
 
   const scale = Math.min(2, PixelRatio.get());
   const w = Math.max(1, Math.round(width * scale));
@@ -99,11 +101,12 @@ export function useAlbumCards(albums: Album[], width: number, height: number) {
   /** Draws these, nearest first, and lets go of all others. */
   const show = useCallback((indices: number[]) => {
     const now = session.current;
-    wanted.current = indices.filter((i) => i < albums.length);
+    wanted.current = indices;
     const work = async () => {
       for (;;) {
         if (now !== session.current) return;
-        const i = wanted.current.find((n) => held.current[n]?.looks !== looksOf(albums[n], w) && !busy.current.has(n));
+        const { albums, w, h, scale } = latest.current;
+        const i = wanted.current.find((n) => n < albums.length && held.current[n]?.looks !== looksOf(albums[n], w) && !busy.current.has(n));
         if (i === undefined) return;
         busy.current.add(i);
         // Offline or unreadable photos leave a plain card.
@@ -119,12 +122,13 @@ export function useAlbumCards(albums: Album[], width: number, height: number) {
       }
     };
     for (let k = busy.current.size; k < WORKERS; k++) work();
-  }, [albums, w, h, scale, publish]);
+  }, [publish]);
 
   // New results or a new size: cards move to their album's new place and are redrawn if they changed.
   useEffect(() => {
     const before = new Map(Object.values(held.current).map((card) => [card.id, card]));
     held.current = {};
+    latest.current = { albums, w, h, scale };
     albums.forEach((a, i) => {
       const card = before.get(a.id);
       if (card) held.current[i] = card;
@@ -133,7 +137,7 @@ export function useAlbumCards(albums: Album[], width: number, height: number) {
     publish();
     show(wanted.current);
     return () => { session.current += 1; };
-  }, [albums, show, publish]);
+  }, [albums, w, h, scale, show, publish]);
 
   return { images, show };
 }
