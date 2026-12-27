@@ -4,10 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /**
  * Live window plus the area clear of notches, home bar and the iPhone Duo rail.
  * Always read at render time: the window changes when a foldable opens.
+ * `turned` gives the stage inside a QuarterTurn.
  */
-export function useStage() {
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+export function useStage(turned = false) {
+  const window = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const width = turned ? window.height : window.width;
+  const height = turned ? window.width : window.height;
+  const insets = turned ? { left: safe.top, top: safe.right, right: safe.bottom, bottom: safe.left } : safe;
   const w = width - insets.left - insets.right;
   const h = height - insets.top - insets.bottom;
   const box = { x: insets.left, y: insets.top, w, h };

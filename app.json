@@ -1,29 +1,29 @@
 {
   "expo": {
-    "name": "Flipbook Cleaner",
-    "slug": "flipbook-cleaner",
+    "name": "Flipsy",
+    "slug": "flipsy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "flipbookcleaner",
+    "scheme": "flipsy",
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/app.icon",
-      "bundleIdentifier": "com.yashdubey.flipbookcleaner",
+      "bundleIdentifier": "com.yashdubey.flipsy",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device."
+        "NSPhotoLibraryUsageDescription": "Flipsy turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device."
       },
       "deploymentTarget": "17.0"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#050807",
+        "backgroundColor": "#1C1C21",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.yashdubey.flipbookcleaner",
+      "package": "com.yashdubey.flipsy",
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -40,16 +40,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#050807",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 150
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
-          "savePhotosPermission": "Flipbook Cleaner saves a picture to your photo library when you choose Save Image, for example your month summary.",
+          "photosPermission": "Flipsy turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
+          "savePhotosPermission": "Flipsy saves a picture to your photo library when you choose Save Image, for example your month summary.",
           "isAccessMediaLocationEnabled": true,
           "granularPermissions": [
             "photo",
@@ -59,21 +59,20 @@
       ],
       "expo-sharing",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Flipsy uses Face ID to keep your deleted photos private."
+        }
+      ],
+      [
         "expo-sensors",
         {
           "motionPermission": false
         }
       ],
-      [
-        "expo-font",
-        {
-          "fonts": [
-            "./assets/fonts/SourceSerif4-Black.ttf"
-          ]
-        }
-      ],
       "expo-video",
       "./plugins/withAndroidRelease",
+      "./plugins/withAppIcons",
       "react-native-fast-tflite",
       "expo-asset",
       "react-native-blob-util",

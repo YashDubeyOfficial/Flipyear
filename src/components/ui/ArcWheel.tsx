@@ -9,7 +9,6 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icon } from '@/components/ui/Chrome';
-import { display } from '@/theme/palette';
 import type { Stage } from '@/hooks/useStage';
 
 /**
@@ -156,7 +155,8 @@ export function ArcWheel({
   renderCard: (index: number, active: boolean) => ReactNode;
 }) {
   const scroll = useSharedValue(initial);
-  const start = useSharedValue(0);
+  /** Where the drag began, or null between drags. The first move sets it, because onStart can arrive after that move. */
+  const start = useSharedValue<number | null>(null);
   const [selected, setSelected] = useState(initial);
   const max = Math.max(0, items.length - 1);
   const step = stage.unit * STEP_Y;
@@ -180,16 +180,18 @@ export function ArcWheel({
     .enabled(!locked)
     .activeOffsetY([-8, 8])
     .failOffsetX([-18, 18])
-    .onStart(() => { start.set(scroll.get()); })
     .onUpdate((e) => {
-      const raw = start.get() - e.translationY / step;
+      const began = start.get() ?? scroll.get();
+      if (start.get() === null) start.set(began);
+      const raw = began - e.translationY / step;
       scroll.set(raw < 0 ? raw * 0.3 : raw > max ? max + (raw - max) * 0.3 : raw);
     })
     .onEnd((e) => {
       const velocity = -e.velocityY / step;
       const target = Math.max(0, Math.min(max, Math.round(scroll.get() + velocity * 0.22)));
       scroll.set(withSpring(target, { ...SNAP, velocity }));
-    });
+    })
+    .onFinalize(() => { start.set(null); });
 
   const press = (index: number) => {
     if (locked) return;
@@ -229,11 +231,13 @@ export function ArcWheel({
             style={[styles.edge, { bottom: 0, height: fadeBottom, backgroundImage: `linear-gradient(0deg, ${bg} 0%, ${bg}E6 45%, ${bg}00 100%)` }]}
           />
         ) : null}
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', left: stage.originX + stage.unit * 0.065, top: stage.centerY - mark / 2 }}>
-          <Icon name="play" size={mark} color={labelColor} />
-        </View>
+        {hiddenKey ? null : (
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: stage.originX + stage.unit * 0.065, top: stage.centerY - mark / 2 }}>
+            <Icon name="play" size={mark} color={labelColor} />
+          </View>
+        )}
       </View>
     </GestureDetector>
   );
@@ -241,7 +245,7 @@ export function ArcWheel({
 
 const styles = StyleSheet.create({
   label: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
-  labelText: { fontFamily: display, includeFontPadding: false, textAlign: 'center' },
+  labelText: { fontWeight: '700', includeFontPadding: false, textAlign: 'center' },
   blur: { position: 'absolute', left: 0, right: 0, top: 0, textShadowOffset: { width: 0, height: 0 } },
   sub: { opacity: 0.55, marginTop: 1, fontWeight: '500' },
   card: { position: 'absolute', left: 0, top: 0 },

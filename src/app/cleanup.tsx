@@ -10,7 +10,9 @@ import { PhotoTile, tileSize } from '@/components/cleanup/PhotoTile';
 import { FAN_CLOSE_MS, SimilarFan } from '@/components/cleanup/SimilarFan';
 import { SwipeCard } from '@/components/cleanup/SwipeCard';
 import { SwipeDeck } from '@/components/cleanup/SwipeDeck';
-import { MONTH_NAMES, deleteAssets, formatBytes, sumBytes, useLibrary, type PhotoAsset } from '@/lib/media';
+import { MONTH_NAMES, formatBytes, sumBytes, useLibrary, type PhotoAsset } from '@/lib/media';
+import { HAS_BIN, moveToBin } from '@/lib/bin';
+import { useAppCovered } from '@/lib/lock';
 import { useSettings } from '@/lib/settings';
 import { bestOf, dayLabel, useSimilarGroups, type PhotoGroup } from '@/lib/similar';
 import { countLabel } from '@/engine/albums';
@@ -28,7 +30,8 @@ const SORTS: { key: SortMode; label: string }[] = [
 const CARD_X = 0.662;
 const NONE: PhotoAsset[] = [];
 
-type Step = { kind: 'delete' | 'keep'; ids: string[] };
+/** `kept` are the shots that stay when the rest of their stack is set aside. */
+type Step = { kind: 'delete' | 'keep'; ids: string[]; kept?: string[] };
 
 const suggested = (g: PhotoGroup) =>
   Number(g.assets.length > 1 || g.assets.some((a) => a.isScreenshot || a.isScreenRecording));
@@ -54,6 +57,7 @@ export default function Cleanup() {
   const c = useTheme();
   const { unit: u, edge } = stage;
 
+  const covered = useAppCovered((s) => s.covered);
   const [sort, setSort] = useState<SortMode>('date');
   const [sortOpen, setSortOpen] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -74,7 +78,7 @@ export default function Cleanup() {
     return monthAssets.filter((a) => ids.has(a.id));
   }, [monthAssets, steps]);
   const queue = useMemo(() => {
-    const gone = new Set(steps.flatMap((s) => s.ids));
+    const gone = new Set(steps.flatMap((s) => [...s.ids, ...(s.kept ?? [])]));
     const left = groups
       .map((g) => ({ key: g.key, assets: g.assets.filter((a) => !gone.has(a.id)) }))
       .filter((g) => g.assets.length);
@@ -90,18 +94,20 @@ export default function Cleanup() {
         const many = g.assets.length > 1;
         return {
           key: g.key,
-          label: dayLabel(best),
-          sublabel: many && fan?.key !== g.key ? `${g.assets.length} similar` : formatBytes(sumBytes(g.assets)),
+          // The opened stack lies over its date, which the back button shows as well.
+          label: fan?.key === g.key ? '' : dayLabel(best),
+          sublabel: fan?.key === g.key ? '' : many ? `${g.assets.length} similar` : formatBytes(sumBytes(g.assets)),
           ...tileSize(best, u),
         };
       }),
     [queue, picks, fan?.key, u],
   );
 
-  const act = (kind: Step['kind'], ids: string[]) => setSteps((s) => [...s, { kind, ids }]);
+  const act = (kind: Step['kind'], ids: string[], kept?: string[]) => setSteps((s) => [...s, { kind, ids, kept }]);
   const undo = () => setSteps((s) => s.slice(0, -1));
   useShake(steps.length > 0 && done === null, undo);
 
+  const deleting = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
   const openFan = (key: string) => {
@@ -121,21 +127,25 @@ export default function Cleanup() {
   };
 
   const runDelete = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
     const bytes = sumBytes(setAside);
     const ids = setAside.map((a) => a.id);
     try {
-      await deleteAssets(ids);
+      await moveToBin(setAside);
     } catch {
       Alert.alert('Nothing was deleted', 'Your picks are still set aside.');
       return;
+    } finally {
+      deleting.current = false;
     }
     removeAssets(ids);
-    setSteps((s) => s.filter((x) => x.kind === 'keep'));
+    setSteps((s) => s.flatMap((x): Step[] => (x.kind === 'keep' ? [x] : x.kept ? [{ kind: 'keep', ids: x.kept }] : [])));
     setDone(bytes);
   };
   const confirmDelete = () => {
     // iOS and Android 11+ show their own confirmation; older Android does not.
-    if (Platform.OS === 'android' && Number(Platform.Version) < 30) {
+    if (Platform.OS === 'android' && !HAS_BIN) {
       Alert.alert(`Delete ${countLabel(setAside.length)}?`, 'This cannot be undone.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: runDelete },
@@ -219,6 +229,7 @@ export default function Cleanup() {
           picks={picks}
           canUndo={steps.length > 0}
           onVerdict={act}
+          onPick={(key, id) => setPicks((p) => ({ ...p, [key]: id }))}
           onUndo={undo}
         />
       ) : queue.length ? (
@@ -290,7 +301,7 @@ export default function Cleanup() {
       </View>}
 
       <Modal
-        visible={sortOpen}
+        visible={sortOpen && !covered}
         transparent
         animationType="fade"
         supportedOrientations={['portrait', 'landscape']}

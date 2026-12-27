@@ -28,11 +28,13 @@ type State = {
   albums: Partial<Record<AlbumKind, Album[]>>;
   /** What is being looked for now, or null when everything is up to date. */
   step: { text: string; done: number; total: number } | null;
+  /** Every kind of album was looked for at least once. What follows only helps the search. */
+  sorted: boolean;
   /** Counts up when more is known about the photos, so an open search looks again. */
   labelled: number;
 };
 
-export const useAlbums = create<State>(() => ({ albums: {}, step: null, labelled: 0 }));
+export const useAlbums = create<State>(() => ({ albums: {}, step: null, sorted: false, labelled: 0 }));
 
 const put = (kind: AlbumKind, list: Album[]) => useAlbums.setState((s) => ({ albums: { ...s.albums, [kind]: list } }));
 
@@ -115,6 +117,7 @@ export function buildAlbums(photos: PhotoAsset[]) {
       const list = await sortPeople(photos, live);
       if (list && live()) putPeople(list);
     });
+    if (live()) useAlbums.setState({ sorted: true });
     await stage('Getting your photos ready for sentence search', (onStep) => describe(photos, live, onStep), relabel);
     if (live()) relabel();
   };
@@ -123,7 +126,7 @@ export function buildAlbums(photos: PhotoAsset[]) {
     console.warn('Albums could not be finished', e);
     // Another visit tries again.
     if (live()) current = undefined;
-  }).finally(() => { if (live()) useAlbums.setState({ step: null }); });
+  }).finally(() => { if (live()) useAlbums.setState({ step: null, sorted: true }); });
 }
 
 /** Looks at the same photos once more, for example when the search model has arrived. */

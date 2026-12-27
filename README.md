@@ -1,4 +1,4 @@
-# Flipbook Cleaner (React Native / Expo SDK 58)
+# Flipsy (React Native / Expo SDK 58)
 
 Original app built from `../docs/spec.md`, `../docs/trd.md`, `../docs/systemdesign.md` —
 the exact flow from the reference screen recordings: onboarding hook → drag-right
@@ -17,13 +17,14 @@ Expo Go will not work for the full app (native modules).
 ## Where things are
 ```
 src/app/                 screens (Expo Router)
-src/components/splash/   opening animation (Skia)
+src/components/splash/   opening animation: the icon's pages fan out (layers in assets/images/splash)
 src/components/book/     year books and month pages
 src/components/cleanup/  photo wheel cards, swipe deck, finished month
 src/components/onboarding/
 src/components/ui/       shared: buttons, icons, wheel, images
 src/hooks/  src/lib/  src/theme/
 assets/app.icon          iPhone icon (Icon Composer), assets/images: Android icon and splash
+assets/app-icons         icons to choose in Settings (plugins/withAppIcons.js)
 ```
 
 ## Release it
@@ -38,7 +39,9 @@ Store builds, OTA updates and credentials: [docs/RELEASE.md](docs/RELEASE.md)
   batch confirm → real delete (system sheet), month-cleaned stamp
 - Hidden for now: create-video template previews (Original/Timeline/Calendar Journal/Big Shots/
   Film Collage × Vertical/Horizontal)
-- Settings, privacy policy screen, Skia opening animation
+- Bin behind Face ID, fingerprint or passcode. Android 11+: the phone's own bin, with restore and delete.
+  iPhone: a list of what Flipsy deleted; only Photos can restore it, Apple gives apps no way to do so
+- Settings with a lock for the whole app (off at first), a choice of app icons, privacy policy screen, opening animation
 
 ## Known next steps (from trd.md §7)
 - Sizes are estimates (SDK 58 MediaLibrary exposes no file size) — labelled in UI;

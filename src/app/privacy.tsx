@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   PRIVACY_INTRO, PRIVACY_POLICY_URL, PRIVACY_SECTIONS, PRIVACY_UPDATED,
 } from '@/lib/privacyPolicy';
-import { serif } from '@/theme/theme';
 import { useTheme } from '@/theme/themes';
 
 /** The privacy policy, readable offline. */
@@ -53,7 +52,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, gap: 16 },
   back: { fontSize: 16 },
-  title: { fontFamily: serif, fontSize: 32 },
+  title: { fontWeight: '700', fontSize: 32 },
   heading: { fontSize: 17, fontWeight: '700' },
   text: { fontSize: 15, lineHeight: 22 },
   link: { fontSize: 15, lineHeight: 22, fontWeight: '600' },

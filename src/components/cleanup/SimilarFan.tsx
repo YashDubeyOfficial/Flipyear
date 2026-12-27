@@ -14,23 +14,25 @@ export const FAN_CLOSE_MS = 360;
 
 type Spot = { x: number; y: number; rotate: number; scale: number };
 
-/** Two staggered columns that bow around the wheel's centre line. */
-function scatter(count: number): Spot[] {
+/** Two columns in the middle of the screen, as large as its width and `tall` allow (in wheel units). */
+function scatter(count: number, tall: number): Spot[] {
   const leftCount = Math.ceil(count / 2);
   const rightCount = count - leftCount;
-  const shrink = Math.min(1, 3 / leftCount);
+  const pitch = Math.min(0.6, tall / leftCount);
+  // A tile is at most 0.421 units wide and 0.562 high at full size.
+  const scale = Math.min(1.02, (pitch - 0.02) / 0.562);
+  const aside = (0.421 * scale + 0.025) / 2;
   return Array.from({ length: count }, (_, i) => {
     const left = i % 2 === 0;
     const row = Math.floor(i / 2);
     const y = left
-      ? (row - (leftCount - 1) / 2) * 0.36 * shrink
-      : (row - (rightCount - 1) / 2) * 0.42 * shrink + (count === 2 ? 0.05 : 0);
+      ? (row - (leftCount - 1) / 2) * pitch
+      : (row - (rightCount - 1) / 2) * pitch + (count === 2 ? 0.05 : 0);
     return {
-      // Starts to the right of the date.
-      x: left ? 0.575 - Math.abs(y) * 0.06 : 0.85,
+      x: 0.5 + (left ? -aside : aside),
       y,
-      rotate: y * 15,
-      scale: 0.62 * shrink,
+      rotate: y * (left ? 4 : -4),
+      scale,
     };
   });
 }
@@ -96,7 +98,9 @@ export function SimilarFan({
   pull: SharedValue<number>;
   onStar: (id: string) => void; onDelete: (id: string) => void;
 }) {
-  const spots = scatter(assets.length);
+  const { edge, height, unit } = stage;
+  // Clear of the buttons at the top and the hint at the bottom.
+  const spots = scatter(assets.length, (height - edge.top - edge.bottom - 150) / unit);
   let spare = 0;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">

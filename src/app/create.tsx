@@ -10,7 +10,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CREATE_VIDEO_ENABLED } from '@/lib/features';
 import { MONTHS, useLibrary } from '@/lib/media';
 import { hp, wp } from '@/theme/responsive';
-import { serif } from '@/theme/theme';
 import { useTheme } from '@/theme/themes';
 
 const TEMPLATES = ['Original', 'Timeline', 'Calendar Journal', 'Big Shots', 'Film Collage'] as const;
@@ -133,7 +132,7 @@ function Create() {
 const styles = StyleSheet.create({
   root: { flex: 1, padding: wp(5), gap: hp(2) },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontFamily: serif, fontSize: 20 },
+  title: { fontWeight: '700', fontSize: 20 },
   pill: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
   pillText: { fontWeight: '700' },
   headSpacer: { width: 40 },
@@ -142,7 +141,7 @@ const styles = StyleSheet.create({
   previewV: { width: wp(60), height: hp(46) },
   previewH: { width: wp(85), height: hp(28) },
   film: { backgroundColor: '#111' },
-  previewMonth: { fontFamily: serif, fontSize: 28, color: '#7A2E4D', marginBottom: 8 },
+  previewMonth: { fontWeight: '700', fontSize: 28, color: '#7A2E4D', marginBottom: 8 },
   collage: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
   thumb: { width: '23%', aspectRatio: 1, borderRadius: 4 },
   timelineLine: {

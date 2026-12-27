@@ -2,6 +2,7 @@ import { makeImageFromView } from '@shopify/react-native-skia';
 import { File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,7 +13,8 @@ import Animated, {
 import { GlassButton, Icon } from '@/components/ui/Chrome';
 import { PageHalf, pageGeometry, photosByDay } from '@/components/book/MonthPage';
 import { MONTH_NAMES, formatBytes, type PhotoAsset } from '@/lib/media';
-import { display, monthColor } from '@/theme/palette';
+import { HAS_BIN } from '@/lib/bin';
+import { monthColor } from '@/theme/palette';
 import { useStage } from '@/hooks/useStage';
 import { useTheme } from '@/theme/themes';
 
@@ -61,7 +63,7 @@ function FadeText({ text, size }: { text: string; size: number }) {
           key={i}
           allowFontScaling={false}
           style={{
-            fontFamily: display, fontSize: size, includeFontPadding: false,
+            fontWeight: '700', fontSize: size, includeFontPadding: false,
             color: interpolateColor(i / Math.max(1, chars.length - 1), [0, 0.55, 1], ['#F0B9F2', '#B9A6FF', '#8FC4FF']) as string,
           }}>
           {ch}
@@ -152,10 +154,10 @@ export function MonthCleaned({ year, month, photos, bytes, onClose, onKeepCleani
         style={{ position: 'absolute', top: cardTop, left: box.x + (box.w - cardW) / 2, width: cardW, height: cardH }}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.card, { borderRadius: u * 0.08 }, cardStyle]}>
           <Text allowFontScaling={false} style={[styles.brand, { top: u * 0.035, left: u * 0.07, fontSize: u * 0.032 }]}>
-            Flipbook Cleaner
+            Flipsy
           </Text>
           <View style={[styles.copy, { top: calTop + g.height + u * 0.045 }]}>
-            <Text allowFontScaling={false} style={{ fontFamily: display, color: '#FFFFFF', fontSize: u * 0.054 }}>
+            <Text allowFontScaling={false} style={{ fontWeight: '700', color: '#FFFFFF', fontSize: u * 0.054 }}>
               {name} Cleaned Up
             </Text>
             <FadeText text={formatBytes(bytes)} size={u * 0.13} />
@@ -201,7 +203,7 @@ export function MonthCleaned({ year, month, photos, bytes, onClose, onKeepCleani
               allowFontScaling={false}
               numberOfLines={2}
               adjustsFontSizeToFit
-              style={{ fontFamily: display, color, fontSize: b * 0.036, textAlign: 'center', width: b * 0.2 }}>
+              style={{ fontWeight: '700', color, fontSize: b * 0.036, textAlign: 'center', width: b * 0.2 }}>
               {name}{'\n'}Cleaned
             </Text>
           </Animated.View>
@@ -215,9 +217,14 @@ export function MonthCleaned({ year, month, photos, bytes, onClose, onKeepCleani
           <Icon name="undo" size={17} />
           <Text style={[styles.buttonText, { color: c.text }]}>Keep Cleaning</Text>
         </GlassButton>
-        <Text style={[styles.note, { color: c.muted }]}>
-          {Platform.OS === 'ios' ? 'Empty Recently Deleted in Photos to free up the space' : 'Deleted from your phone, so the space is free now'}
-        </Text>
+        {HAS_BIN ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/bin')}>
+            <Text style={[styles.note, { color: c.muted }]}>
+              {Platform.OS === 'ios' ? 'Empty Recently Deleted in Photos to free up the space. ' : 'Empty the bin to free up the space. '}
+              <Text style={{ color: c.text, fontWeight: '600' }}>Open bin</Text>
+            </Text>
+          </Pressable>
+        ) : <Text style={[styles.note, { color: c.muted }]}>Deleted from your phone, so the space is free now</Text>}
         <Pressable
           accessibilityRole="button"
           onPress={share}
@@ -240,7 +247,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden', backgroundColor: '#0E0E0F',
     backgroundImage: 'linear-gradient(165deg, #6B6B6E 0%, #2B2B2D 26%, #101011 60%, #0B0B0C 100%)',
   },
-  brand: { position: 'absolute', color: 'rgba(255,255,255,0.75)', fontFamily: display },
+  brand: { position: 'absolute', color: 'rgba(255,255,255,0.75)', fontWeight: '700' },
   copy: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   room: { color: 'rgba(255,255,255,0.5)', marginTop: 4 },
   strip: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
@@ -251,7 +258,7 @@ const styles = StyleSheet.create({
   stampRing: { position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderWidth: 1, borderRadius: 999 },
   foot: { position: 'absolute', alignItems: 'center', gap: 12 },
   buttonText: { fontWeight: '600', fontSize: 15 },
-  note: { fontSize: 12, textAlign: 'center' },
+  note: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
   share: {
     alignSelf: 'center', width: '100%', maxWidth: 460, height: 54, borderRadius: 27,
     alignItems: 'center', justifyContent: 'center',

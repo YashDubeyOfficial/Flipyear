@@ -1,25 +1,50 @@
 import { router } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
-  Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
+  ActionSheetIOS, Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useRecheckAccess } from '@/hooks/useRecheckAccess';
 import { useLibrary } from '@/lib/media';
+import { APP_ICONS, CAN_SWITCH_ICON, currentAppIcon, setAppIcon, type AppIcon } from '@/lib/appIcon';
+import { HAS_BIN } from '@/lib/bin';
+import { unlock, type Unlock } from '@/lib/lock';
 import { useSettings } from '@/lib/settings';
 import { SENTENCE_TEXT, SENTENCE_TITLE, startSentences } from '@/components/album/SentenceCard';
 import { cancelSentences, DOWNLOAD_MB, removeSentences, useSentences } from '@/engine/sentences';
 import { LAYOUTS } from '@/components/album/LayoutSwitch';
 import { ThemeButton } from '@/components/ui/ThemeButton';
 import { useSwitchTheme } from '@/components/ui/ThemeReveal';
-import { serif } from '@/theme/theme';
 import { useTheme } from '@/theme/themes';
 
 export default function Settings() {
   const { assets, scan, limited, chooseMorePhotos } = useLibrary();
-  const { theme, tinderDelete, setTinderDelete, albumLayout, setAlbumLayout } = useSettings();
+  const { theme, tinderDelete, setTinderDelete, albumLayout, setAlbumLayout, appLock, setAppLock } = useSettings();
   const c = useTheme();
   const switchTheme = useSwitchTheme();
   const dark = theme === 'dark';
+  const themeSwitch = useRef<ComponentRef<typeof View>>(null);
+  const setDark = (on: boolean) => {
+    themeSwitch.current?.measureInWindow((x, y, w, h) => switchTheme(on ? 'dark' : 'light', { x: x + w / 2, y: y + h / 2 }));
+  };
+  useRecheckAccess();
+  const managePhotos = () => {
+    const title = 'You gave access to selected photos only.';
+    const [more, all] = ['Select more photos', 'Allow access to all photos'];
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { title, options: [more, all, 'Cancel'], cancelButtonIndex: 2, userInterfaceStyle: theme },
+        (i) => { if (i === 0) chooseMorePhotos(); else if (i === 1) Linking.openSettings(); },
+      );
+    } else {
+      Alert.alert('Photo access', title, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: all, onPress: () => { Linking.openSettings(); } },
+        { text: more, onPress: () => { chooseMorePhotos(); } },
+      ], { cancelable: true });
+    }
+  };
   const { status, progress } = useSentences();
   const loading = status === 'downloading';
 
@@ -36,17 +61,31 @@ export default function Settings() {
     }
   };
 
+  const switchAppLock = async (on: boolean) => {
+    // The owner's word is needed both ways.
+    const answer = await unlock(on ? 'Lock Flipsy' : 'Remove the lock').catch((): Unlock => 'no');
+    if (answer === 'yes' || (answer === 'unprotected' && !on)) setAppLock(on);
+    else if (answer === 'unprotected') {
+      Alert.alert('Set up a screen lock first', 'Your phone has no passcode, Face ID or fingerprint yet. Add one in its settings, then turn this on.');
+    }
+  };
+  const [icon, setIcon] = useState(currentAppIcon);
+  const chooseIcon = (key: AppIcon) => {
+    const before = icon;
+    if (key === before) return;
+    setIcon(key);
+    setAppIcon(key).catch(() => {
+      setIcon(before);
+      Alert.alert('The icon did not change', 'Please try again.');
+    });
+  };
+
   const rows: { label: string; action: () => void }[] = [
     {
       label: 'Replay tutorial',
       action: () => router.replace('/onboarding/try'),
     },
-    ...(limited
-      ? [
-          { label: 'Choose more photos', action: () => { chooseMorePhotos(); } },
-          { label: 'Give access to all photos', action: () => { Linking.openSettings(); } },
-        ]
-      : []),
+    { label: 'Bin', action: () => router.push('/bin') },
     { label: 'Rescan photo library', action: () => { scan(); router.back(); } },
     { label: 'Privacy policy', action: () => router.push('/privacy') },
   ];
@@ -63,19 +102,26 @@ export default function Settings() {
       </View>
       <Text style={[styles.muted, { color: c.muted }]}>
         {assets.length} photos and videos indexed · 100% on-device, no uploads.
-        {limited ? ' You shared only selected photos, so the rest are not shown.' : ''}
       </Text>
+
+      {limited ? (
+        <Pressable accessibilityRole="button" style={[styles.row, { backgroundColor: c.panel }]} onPress={managePhotos}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowText, { color: c.text }]}>Photo access</Text>
+            <Text style={[styles.muted, { color: c.muted }]}>Only the photos you selected are shown.</Text>
+          </View>
+          <Text style={[styles.rowText, { color: '#1ED760' }]}>Manage</Text>
+        </Pressable>
+      ) : null}
 
       <View style={[styles.row, { backgroundColor: c.panel }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.rowText, { color: c.text }]}>Dark theme</Text>
           <Text style={[styles.muted, { color: c.muted }]}>Off = light theme</Text>
         </View>
-        <Switch
-          value={dark}
-          onValueChange={(v) => switchTheme(v ? 'dark' : 'light')}
-          trackColor={{ false: c.faint, true: '#1ED760' }}
-        />
+        <View ref={themeSwitch} collapsable={false}>
+          <Switch value={dark} onValueChange={setDark} trackColor={{ false: c.faint, true: '#1ED760' }} />
+        </View>
       </View>
 
       <View style={[styles.row, { backgroundColor: c.panel }]}>
@@ -126,6 +172,43 @@ export default function Settings() {
         <Switch value={loading || status === 'ready'} onValueChange={setSentences} trackColor={{ false: c.faint, true: '#1ED760' }} />
       </View>
 
+      <View style={[styles.row, { backgroundColor: c.panel }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.rowText, { color: c.text }]}>Lock Flipsy</Text>
+          <Text style={[styles.muted, { color: c.muted }]}>
+            {Platform.OS === 'ios'
+              ? 'Asks for Face ID, Touch ID or your passcode each time you open the app. The bin is always locked.'
+              : 'Asks for your face, fingerprint or screen lock each time you open the app. The bin is always locked.'}
+          </Text>
+        </View>
+        <Switch accessibilityLabel="Lock Flipsy" value={appLock} onValueChange={switchAppLock} trackColor={{ false: c.faint, true: '#1ED760' }} />
+      </View>
+
+      {CAN_SWITCH_ICON ? (
+        <View style={[styles.row, styles.stacked, { backgroundColor: c.panel }]}>
+          <View>
+            <Text style={[styles.rowText, { color: c.text }]}>App icon</Text>
+            {Platform.OS === 'android' ? <Text style={[styles.muted, { color: c.muted }]}>Changes when you leave Flipsy.</Text> : null}
+          </View>
+          <View accessibilityRole="radiogroup" style={styles.icons}>
+            {APP_ICONS.map(({ key, label, picture }) => (
+              <Pressable
+                key={key}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked: key === icon }}
+                onPress={() => chooseIcon(key)}
+                style={styles.icon}>
+                <View style={[styles.iconFrame, { borderColor: key === icon ? '#1ED760' : 'transparent' }]}>
+                  <Image source={picture} style={styles.iconPicture} />
+                </View>
+                <Text style={[styles.choiceText, { color: key === icon ? c.text : c.muted }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {rows.map((r) => (
         <Pressable key={r.label} style={[styles.row, { backgroundColor: c.panel }]} onPress={r.action}>
           <Text style={[styles.rowText, { color: c.text }]}>{r.label}</Text>
@@ -133,7 +216,8 @@ export default function Settings() {
         </Pressable>
       ))}
       <Text style={[styles.muted, { color: c.muted }]}>
-        {Platform.OS === 'ios' ? 'Deleted items go to Recently Deleted first, for 30 days.' : 'Deleted items are removed from your phone for good.'}
+        {HAS_BIN ? 'Deleted items stay recoverable for 30 days. The bin opens only with your face, fingerprint or passcode.'
+          : 'Deleted items are removed from your phone for good.'}
       </Text>
       </ScrollView>
     </SafeAreaView>
@@ -146,7 +230,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: 24, gap: 16 },
   back: { fontSize: 16 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontFamily: serif, fontSize: 32 },
+  title: { fontWeight: '700', fontSize: 32 },
   muted: { fontSize: 14, lineHeight: 20 },
   row: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
@@ -156,5 +240,9 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', borderRadius: 14, padding: 3 },
   choice: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   choiceText: { fontSize: 15, fontWeight: '600' },
+  icons: { flexDirection: 'row', gap: 22 },
+  icon: { alignItems: 'center', gap: 6 },
+  iconFrame: { borderWidth: 3, borderRadius: Platform.OS === 'ios' ? 21 : 40, padding: 3 },
+  iconPicture: { width: 64, height: 64 },
   rowText: { fontSize: 16, fontWeight: '600' },
 });

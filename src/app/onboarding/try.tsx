@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { PhotoTile, tileSize } from '@/components/cleanup/PhotoTile';
@@ -9,14 +9,11 @@ import { SwipeCard } from '@/components/cleanup/SwipeCard';
 import { ArcWheel, type ArcItem } from '@/components/ui/ArcWheel';
 import { MARGIN, OnboardingTitle, StepDashes, useOnboardingStage } from '@/components/onboarding/Frame';
 import { Icon } from '@/components/ui/Chrome';
-import { countLabel } from '@/engine/albums';
 import type { Stage } from '@/hooks/useStage';
 import {
-  deleteAssets, formatBytes, storage, suggestedCandidates, sumBytes,
-  useLibrary, type PhotoAsset,
+  formatBytes, storage, suggestedCandidates, sumBytes, useLibrary, type PhotoAsset,
 } from '@/lib/media';
 import { dayLabel } from '@/lib/similar';
-import { display } from '@/theme/palette';
 import { colors } from '@/theme/theme';
 
 const CARD_X = 0.677;
@@ -24,10 +21,10 @@ const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct
 
 /**
  * "Try it now / Drag right to delete": the same photo wheel as cleanup, in its own area
- * below the title so nothing runs under it. Wide windows put the title beside the wheel.
+ * below the title so nothing runs under it. It is practice only: no photo is ever deleted here. Wide windows put the title beside the wheel.
  */
 export default function TryDrag() {
-  const { assets, removeAssets } = useLibrary();
+  const { assets } = useLibrary();
   const { wide, ...full } = useOnboardingStage();
   const { box, edge } = full;
   const [seed, setSeed] = useState(0);
@@ -49,27 +46,6 @@ export default function TryDrag() {
     router.replace('/home');
   };
 
-  const confirmDelete = () => {
-    if (!setAside.length) return finish();
-    Alert.alert(
-      `Delete ${countLabel(setAside.length)}?`,
-      `About ${formatBytes(sumBytes(setAside))}. ${Platform.OS === 'ios' ? 'They go to Recently Deleted first.' : 'They are removed from your phone for good.'}`,
-      [
-        { text: 'Keep them', style: 'cancel', onPress: finish },
-        {
-          text: 'Delete', style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteAssets(setAside.map((a) => a.id));
-              removeAssets(setAside.map((a) => a.id));
-            } catch { /* user declined system sheet */ }
-            finish();
-          },
-        },
-      ],
-    );
-  };
-
   // Sized so the cards above and below the middle one are in view too.
   const left = wide ? 0 : box.x;
   const right = full.insets.right;
@@ -87,16 +63,17 @@ export default function TryDrag() {
     <View style={{ gap: 4 }}>
       <Text style={styles.kicker}>Try it now</Text>
       <OnboardingTitle>Drag right to delete</OnboardingTitle>
+      <Text style={styles.practice}>Just practice. Nothing is deleted here.</Text>
     </View>
   );
   const actions = (
     <Pressable
       accessibilityRole="button"
       style={styles.pillBtn}
-      onPress={() => (setAside.length ? confirmDelete() : setSeed((s) => s + 1))}>
+      onPress={() => (setAside.length ? finish() : setSeed((s) => s + 1))}>
       <Text style={styles.pillBtnText}>{setAside.length ? 'Done' : 'Shuffle'}</Text>
       {setAside.length ? (
-        <Text style={styles.count}>{setAside.length} set aside · {formatBytes(sumBytes(setAside))}</Text>
+        <Text style={styles.count}>{formatBytes(sumBytes(setAside))} would be freed</Text>
       ) : null}
     </Pressable>
   );
@@ -105,7 +82,7 @@ export default function TryDrag() {
     <View style={styles.root}>
       <View style={[styles.steps, { marginTop: edge.top, marginLeft: box.x, marginRight: right }]}>
         <StepDashes at={3} />
-        <Pressable accessibilityRole="button" onPress={confirmDelete} hitSlop={14} style={styles.skip}>
+        <Pressable accessibilityRole="button" onPress={finish} hitSlop={14} style={styles.skip}>
           <Text style={styles.skipText}>Skip</Text>
         </Pressable>
       </View>
@@ -191,6 +168,7 @@ const styles = StyleSheet.create({
   side: { justifyContent: 'center', gap: 34 },
   wheel: { flex: 1, overflow: 'hidden' },
   kicker: { color: 'rgba(255,255,255,0.68)', fontSize: 17 },
+  practice: { color: 'rgba(255,255,255,0.68)', fontSize: 15, marginTop: 2 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: '45%' },
   pill: {
     position: 'absolute', bottom: 12, alignSelf: 'center', overflow: 'hidden',
@@ -204,7 +182,7 @@ const styles = StyleSheet.create({
   pillBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   count: { color: 'rgba(255,255,255,0.7)', fontSize: 14 },
   detailRoot: { flex: 1, backgroundColor: 'rgba(0,0,0,0.94)', padding: 24, justifyContent: 'center' },
-  detailTitle: { color: '#FFFFFF', fontFamily: display, fontSize: 30, textAlign: 'center' },
+  detailTitle: { color: '#FFFFFF', fontWeight: '700', fontSize: 30, textAlign: 'center' },
   detailSub: { color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: 18, marginTop: 4 },
   detailImg: { width: '100%', height: '58%', borderRadius: 26 },
   detailRow: { flexDirection: 'row', gap: 12, marginTop: 22 },

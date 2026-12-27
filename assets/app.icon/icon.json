@@ -1,33 +1,31 @@
 {
-  "fill": {
-    "linear-gradient": [
-      "srgb:0.10196,0.16471,0.13333,1.00000",
-      "srgb:0.01961,0.03137,0.02745,1.00000"
-    ]
-  },
-  "groups": [
+  "fill-specializations": [
     {
-      "layers": [
-        {
-          "image-name": "cover.svg",
-          "name": "cover"
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      },
-      "specular": false
+      "value": {
+        "linear-gradient": [
+          "srgb:0.90196,0.90196,0.92549,1.00000",
+          "srgb:0.72549,0.72549,0.77647,1.00000"
+        ]
+      }
     },
     {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.20392,0.20392,0.22745,1.00000",
+          "srgb:0.00000,0.00000,0.00000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Rings",
       "layers": [
         {
-          "image-name": "pages.svg",
-          "name": "pages"
+          "image-name": "rings.svg",
+          "name": "rings",
+          "glass": true
         }
       ],
       "shadow": {
@@ -35,10 +33,151 @@
         "opacity": 0.5
       },
       "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "specular": true,
+      "lighting": "individual"
+    },
+    {
+      "name": "Page",
+      "layers": [
+        {
+          "image-name": "curl.png",
+          "name": "curl",
+          "glass": false
+        },
+        {
+          "image-name": "page.svg",
+          "name": "page",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
         "enabled": false,
         "value": 0.5
       },
-      "specular": false
+      "specular": true,
+      "lighting": "combined"
+    },
+    {
+      "name": "Photo",
+      "layers": [
+        {
+          "image-name": "photo.png",
+          "name": "photo",
+          "glass": false
+        },
+        {
+          "image-name": "photo-page.svg",
+          "name": "photo-page",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "specular": true,
+      "lighting": "combined"
+    },
+    {
+      "name": "Back pages",
+      "layers": [
+        {
+          "image-name": "back-page-1.svg",
+          "name": "back-page-1",
+          "glass": true,
+          "opacity-specializations": [
+            {
+              "value": 1
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.7
+            }
+          ],
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "back-page-2.svg",
+          "name": "back-page-2",
+          "glass": true,
+          "opacity-specializations": [
+            {
+              "value": 1
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.5
+            }
+          ],
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "back-page-3.svg",
+          "name": "back-page-3",
+          "glass": true,
+          "opacity-specializations": [
+            {
+              "value": 1
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.35
+            }
+          ],
+          "fill-specializations": [
+            {
+              "value": "automatic"
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.35
+      },
+      "specular": true,
+      "lighting": "individual"
     }
   ],
   "supported-platforms": {

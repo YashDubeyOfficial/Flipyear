@@ -2,7 +2,6 @@ import { createContext, use, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useStage } from '@/hooks/useStage';
-import { display } from '@/theme/palette';
 import { colors } from '@/theme/theme';
 
 const STEPS = 3;
@@ -138,7 +137,7 @@ const styles = StyleSheet.create({
   scrollWide: { justifyContent: 'center' },
   words: { gap: 14 },
   footer: { gap: 10, paddingTop: 10 },
-  title: { color: colors.text, fontFamily: display, fontSize: 38, lineHeight: 43, letterSpacing: -0.6 },
+  title: { color: colors.text, fontWeight: '700', fontSize: 38, lineHeight: 43, letterSpacing: -0.6 },
   titleCompact: { fontSize: 32, lineHeight: 36 },
   textCompact: { fontSize: 16, lineHeight: 22 },
   text: { color: 'rgba(255,255,255,0.68)', fontSize: 17, lineHeight: 25 },

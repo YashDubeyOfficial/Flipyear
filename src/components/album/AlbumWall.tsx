@@ -16,10 +16,10 @@ import type { Stage } from '@/hooks/useStage';
  * edges while it moves, and a tap opens the album. A port of 21st.dev's "Infinite Gallery"
  * by reacthive with smaller tiles; the numbers of the movement are the original's.
  */
-/** Card width on wide screens and on phones. */
-const TILE = 220;
-const SMALL_TILE = 148;
-const GAP = 22;
+/** Largest card width. On phones a card takes about half the screen. */
+const TILE = 240;
+const SHARE = 0.53;
+const GAP = 8;
 const RADIUS = 14;
 const BEND = 0.6;
 const FRICTION = 4.2;
@@ -62,7 +62,7 @@ export function AlbumWall({ albums, stage, density, onOpen }: {
   // The React Compiler moves small functions out of worklets, where they stop working.
   'use no memo';
   const { width, height } = stage;
-  const tw = width < 640 ? SMALL_TILE : TILE;
+  const tw = Math.min(TILE, Math.round(width * SHARE));
   const th = tw * CARD_SHAPE;
   const px = tw + GAP;
   const py = th + GAP;

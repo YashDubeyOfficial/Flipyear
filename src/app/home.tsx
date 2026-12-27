@@ -49,11 +49,11 @@ export default function Home() {
           {busy
             ? 'Building your flipbooks…'
             : status === 'denied'
-              ? 'Flipbook Cleaner needs access to your photos.'
+              ? 'Flipsy needs access to your photos.'
               : status === 'error'
                 ? 'Your photo library could not be read.'
                 : noneShared
-                  ? 'You have not shared any photos with Flipbook Cleaner yet.'
+                  ? 'You have not shared any photos with Flipsy yet.'
                   : 'No photos yet. Take a few and come back.'}
         </Text>
         {busy ? null : (
@@ -85,7 +85,7 @@ export default function Home() {
         fadeBottom={wide ? 0 : edge.bottom + 130}
         onSelect={setSelected}
         onPressSelected={(i) => open(years[i].year)}
-        renderCard={(i) => <YearCard year={years[i].year} photo={years[i].cover} unit={unit} />}
+        renderCard={(i) => <YearCard group={years[i]} unit={unit} />}
       />
       {wide ? (
         <View style={[styles.pane, { left: box.x + wheelW + 12, right: edge.right, top: edge.top - 6, bottom: edge.bottom }]}>
@@ -108,6 +108,7 @@ export default function Home() {
       )}
       <View style={[styles.top, { top: edge.top, right: edge.right }]}>
         <GlassButton label="Albums" onPress={() => router.push('/albums')}><Icon name="photos" size={22} /></GlassButton>
+        <GlassButton label="Bin" onPress={() => router.push('/bin')}><Icon name="trash" size={21} /></GlassButton>
         <GlassButton label="Settings" onPress={() => router.push('/settings')}><Icon name="person" size={22} /></GlassButton>
         <ThemeButton />
       </View>
@@ -118,7 +119,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   pane: { position: 'absolute' },
-  top: { position: 'absolute', flexDirection: 'row', gap: 12 },
+  top: { position: 'absolute', flexDirection: 'row', gap: 10 },
   cleanUp: { height: 54, borderRadius: 27, paddingHorizontal: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 32 },
   message: { fontSize: 16, textAlign: 'center' },

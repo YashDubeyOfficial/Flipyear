@@ -7,4 +7,3 @@ export const colors = {
   red: '#FF3B30',
   pill: 'rgba(255,255,255,0.14)',
 };
-export const serif = 'Georgia';

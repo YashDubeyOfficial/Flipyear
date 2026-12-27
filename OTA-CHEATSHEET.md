@@ -1,4 +1,4 @@
-# OTA (EAS Update) Cheat Sheet — Flipbook Cleaner
+# OTA (EAS Update) Cheat Sheet — Flipsy
 
 Already done in code (nothing linked yet):
 - `expo-updates` installed in package.json → run `npm install`

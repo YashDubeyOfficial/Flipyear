@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AssetImage } from '@/components/ui/AssetImage';
 import { MONTHS, type PhotoAsset } from '@/lib/media';
-import { display, monthColor } from '@/theme/palette';
+import { monthColor } from '@/theme/palette';
 
 export type Side = 'left' | 'right';
 const WEEKDAYS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su'];
@@ -25,6 +25,14 @@ export function pageGeometry(b: number, year: number, month: number) {
       return { left: inset + (i % 7) * col, top: gridTop + Math.floor(i / 7) * row, width: col, height: row };
     },
   };
+}
+
+/** The day under a point on a spread, measured from its spine and its middle, or null. */
+export function dayAt(g: ReturnType<typeof pageGeometry>, x: number, y: number) {
+  const col = Math.floor((g.half + x - g.inset) / g.col);
+  const row = Math.floor((y + g.height / 2 - g.gridTop) / g.row);
+  const day = row * 7 + col - g.pad + 1;
+  return col >= 0 && col < 7 && row >= 0 && row < g.rows && day >= 1 && day <= g.days ? day : null;
 }
 
 /** First photo of each day. */
@@ -85,7 +93,7 @@ export const PageHalf = memo(function PageHalf({ side, year, month, b, photos }:
       <View style={{ position: 'absolute', left: left ? 0 : -spine, top: 0, width: spine * 2, height: g.height }}>
         {left ? (
           <View style={[styles.title, { left: g.inset - b * 0.004, top: b * 0.052, height: b * 0.09, gap: b * 0.012 }]}>
-            <Text allowFontScaling={false} style={{ fontFamily: display, color, fontSize: b * 0.077 }}>
+            <Text allowFontScaling={false} style={{ fontWeight: '700', color, fontSize: b * 0.077 }}>
               {MONTHS[month - 1]}
             </Text>
             <Text allowFontScaling={false} style={[styles.year, { color, fontSize: b * 0.029 }]}>{year}</Text>
@@ -147,7 +155,7 @@ export const CoverHalf = memo(function CoverHalf({ side, year, b, color }: {
         left ? { borderTopLeftRadius: r, borderBottomLeftRadius: r } : { borderTopRightRadius: r, borderBottomRightRadius: r },
       ]}>
       <View style={[styles.coverText, { left: left ? 0 : -half, width: half * 2 }]}>
-        <Text allowFontScaling={false} style={{ fontFamily: display, color: 'rgba(255,255,255,0.86)', fontSize: b * 0.2 }}>
+        <Text allowFontScaling={false} style={{ fontWeight: '700', color: 'rgba(255,255,255,0.86)', fontSize: b * 0.2 }}>
           {year}
         </Text>
       </View>
@@ -159,8 +167,8 @@ export const CoverHalf = memo(function CoverHalf({ side, year, b, color }: {
 const styles = StyleSheet.create({
   page: { backgroundColor: '#FFFFFF', overflow: 'hidden' },
   title: { position: 'absolute', flexDirection: 'row', alignItems: 'baseline' },
-  year: { opacity: 0.6, fontFamily: display },
-  number: { position: 'absolute', fontFamily: display },
+  year: { opacity: 0.6, fontWeight: '700' },
+  number: { position: 'absolute', fontWeight: '700' },
   mini: { position: 'absolute', textAlign: 'center', color: '#8E8A92', opacity: 0.75, fontWeight: '700' },
   weekday: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   cell: {

@@ -48,7 +48,7 @@ export default function Permission() {
       }>
       <OnboardingTitle>Your camera roll, as a flipbook</OnboardingTitle>
       {denied ? (
-        <OnboardingText>Photo access is off. Turn it on in Settings so Flipbook Cleaner can build your books.</OnboardingText>
+        <OnboardingText>Photo access is off. Turn it on in Settings so Flipsy can build your books.</OnboardingText>
       ) : status === 'error' ? (
         <OnboardingText>Your photo library could not be read. Try again in a moment.</OnboardingText>
       ) : (

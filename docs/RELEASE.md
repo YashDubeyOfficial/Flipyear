@@ -45,7 +45,7 @@ updates, so the Store release workflow stops if the placeholder is still there.
 ### 2. App Store
 
 1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/).
-2. Register the App ID `com.yashdubey.flipbookcleaner` under
+2. Register the App ID `com.yashdubey.flipsy` under
    [Identifiers](https://developer.apple.com/account/resources/identifiers/list).
 3. Create the app in [App Store Connect](https://appstoreconnect.apple.com/apps) with that ID.
 4. In App Store Connect, open **Users and Access > Integrations** and create a **Team Key** with the
@@ -150,7 +150,7 @@ Build numbers are set automatically. You only change `version` in `app.json`.
 ## Before you submit
 
 ### Fix in the app first
-- [ ] Settle the app name and ID. `com.yashdubey.flipbookcleaner` can't change after the first upload.
+- [ ] Settle the app name and ID. `com.yashdubey.flipsy` can't change after the first upload.
 
 ### Both stores
 - [ ] Read [PRIVACY.md](../PRIVACY.md) and make it yours. It's a draft, not legal advice. The app shows
@@ -169,7 +169,7 @@ Build numbers are set automatically. You only change `version` in `app.json`.
       clean-up. It also works with selected photos only. Everything is processed on the device."
 
 ### Play Console
-- [ ] **Photo and video permissions declaration** (App content). Suggested answer: "Flipbook Cleaner's
+- [ ] **Photo and video permissions declaration** (App content). Suggested answer: "Flipsy's
       core function is managing the user's whole photo and video library. It shows every photo by year
       and month and finds screenshots, similar shots and long videos to delete. The Android photo picker
       only returns items the user picks one by one, so it can't show the full library or find items to

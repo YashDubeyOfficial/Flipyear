@@ -53,22 +53,24 @@ function draw(album: Album, cover: Awaited<ReturnType<typeof coverOf>> | null, w
   const paint = Skia.Paint();
   if (cover?.image) canvas.drawImageRectOptions(cover.image, cover.part, all, FilterMode.Linear, MipmapMode.None, paint);
   paint.setShader(Skia.Shader.MakeLinearGradient(
-    vec(0, h * 0.5), vec(0, h), [Skia.Color('rgba(0,0,0,0)'), Skia.Color('rgba(0,0,0,0.78)')], null, TileMode.Clamp,
+    vec(0, h * 0.4), vec(0, h), [Skia.Color('rgba(0,0,0,0)'), Skia.Color('rgba(0,0,0,0.62)'), Skia.Color('rgba(0,0,0,0.88)')], [0, 0.55, 1], TileMode.Clamp,
   ));
   canvas.drawRect(all, paint);
-  const size = Math.max(14, Math.min(28, (w / scale) * 0.085)) * scale;
-  const pad = size * 0.85;
+  const size = Math.max(18, Math.min(30, (w / scale) * 0.1)) * scale;
+  const pad = size * 0.72;
+  const shadows = [{ color: Skia.Color('rgba(0,0,0,0.7)'), blurRadius: 4 * scale, offset: { x: 0, y: scale } }];
   const write = (text: string, fontSize: number, color: string, weight: FontWeight, bottom: number) => {
     const words = Skia.ParagraphBuilder.Make({ maxLines: 1, ellipsis: '…' })
-      .pushStyle({ color: Skia.Color(color), fontSize, ...FONT, fontStyle: { weight } })
+      .pushStyle({ color: Skia.Color(color), fontSize, ...FONT, fontStyle: { weight }, shadows })
       .addText(text).pop().build();
     words.layout(w - pad * 2);
     const top = bottom - words.getHeight();
     words.paint(canvas, pad, top);
     return top;
   };
-  const top = write(album.subtitle, size * 0.76, 'rgba(255,255,255,0.75)', FontWeight.Normal, h - pad * 0.85);
-  write(album.title, size, '#FFFFFF', FontWeight.SemiBold, top - size * 0.1);
+  // The first fact is enough on a small card: "2026" of "2026 · 670 km from home".
+  const top = write(album.subtitle.split(' · ')[0], size * 0.76, 'rgba(255,255,255,0.88)', FontWeight.Medium, h - pad * 0.8);
+  write(album.title, size, '#FFFFFF', FontWeight.Bold, top - size * 0.06);
   surface.flush();
   return surface.makeImageSnapshot().makeNonTextureImage();
 }

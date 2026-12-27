@@ -8,6 +8,7 @@ import { AlbumWall } from '@/components/album/AlbumWall';
 import { SentenceCard } from '@/components/album/SentenceCard';
 import { LayoutSwitch } from '@/components/album/LayoutSwitch';
 import { GlassButton, Icon } from '@/components/ui/Chrome';
+import { PageLoader } from '@/components/ui/PageLoader';
 import { buildAlbums, countLabel, useAlbums, type Album, type AlbumKind } from '@/engine/albums';
 import { search, searchAlbums, searchWithSentence } from '@/engine/search';
 import { letGo, useSentences } from '@/engine/sentences';
@@ -15,7 +16,6 @@ import { useStage } from '@/hooks/useStage';
 import { useLibrary, type PhotoAsset } from '@/lib/media';
 import { useSettings } from '@/lib/settings';
 import PhotoEngine from '@/modules/photo-engine';
-import { serif } from '@/theme/theme';
 import { useTheme } from '@/theme/themes';
 
 const TOPICS: { kind: AlbumKind; title: string; none: string }[] = [
@@ -24,10 +24,13 @@ const TOPICS: { kind: AlbumKind; title: string; none: string }[] = [
   { kind: 'subjects', title: 'Subjects', none: 'Nothing recognised yet.' },
 ];
 
+/** With fewer albums the wall would repeat the same card all over. While photos are being sorted, a loading screen stands in. */
+const ENOUGH = 4;
+
 /** All albums: as cards on a wall or a carousel, or by topic with word search on top. */
 export default function Albums() {
   const { assets, status, scan } = useLibrary();
-  const { albums, step, labelled } = useAlbums();
+  const { albums, step, sorted, labelled } = useAlbums();
   const stage = useStage();
   const c = useTheme();
   const layout = useSettings((s) => s.albumLayout);
@@ -66,14 +69,14 @@ export default function Albums() {
   } : null), [assets]);
 
   // Subjects go by name here: by size they would keep trading places while photos are being sorted.
-  const cards = useMemo<Album[]>(() => {
-    const list = [
-      ...(albums.trips ?? []), ...(albums.people ?? []),
-      ...[...(albums.subjects ?? [])].sort((a, b) => a.title.localeCompare(b.title)),
-      ...(albums.similar ?? []), ...(albums.duplicates ?? []),
-    ];
-    return list.length || !all ? list : [all];
-  }, [albums, all]);
+  const named = useMemo<Album[]>(() => [
+    ...(albums.trips ?? []), ...(albums.people ?? []),
+    ...[...(albums.subjects ?? [])].sort((a, b) => a.title.localeCompare(b.title)),
+    ...(albums.similar ?? []), ...(albums.duplicates ?? []),
+  ], [albums]);
+  const cards = useMemo(() => (named.length || !all ? named : [all]), [named, all]);
+  const reading = status === 'idle' || status === 'scanning';
+  const loading = reading || (assets.length > 0 && !sorted && named.length < ENOUGH);
 
   const library = [all, ...(albums.similar ?? []), ...(albums.duplicates ?? [])].filter((a) => a !== null);
 
@@ -100,6 +103,18 @@ export default function Albums() {
       <View style={[styles.root, { backgroundColor: c.bg }]}>
         {!PhotoEngine ? (
           <Text style={[styles.missing, { color: c.muted }]}>This view needs the newest version of the app.</Text>
+        ) : loading ? (
+          <PageLoader
+            photos={assets}
+            title={reading ? 'Reading your photos' : 'Making your albums'}
+            note={reading || !step ? 'This takes a moment.' : `${step.text}. The first time takes a little longer.`}
+            progress={!reading && step?.done ? step.done / step.total : undefined}>
+            {all ? (
+              <GlassButton label="See all photos now" onPress={() => open(all)} style={styles.seeAll}>
+                <Text style={[styles.seeAllText, { color: c.text }]}>See all photos now</Text>
+              </GlassButton>
+            ) : null}
+          </PageLoader>
         ) : layout === 'carousel' ? (
           <AlbumCarousel albums={cards} stage={stage} onOpen={open} />
         ) : (
@@ -108,7 +123,7 @@ export default function Albums() {
         <View pointerEvents="box-none" style={[styles.bar, { top: stage.edge.top, left: inset, right: stage.edge.right }]}>
           <GlassButton label="Back" onPress={() => router.back()}><Icon name="back" /></GlassButton>
         </View>
-        {switcher}
+        {loading ? null : switcher}
       </View>
     );
   }
@@ -174,8 +189,10 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', flexDirection: 'row' },
   missing: { textAlign: 'center', marginTop: 200, paddingHorizontal: 24, fontSize: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  title: { fontFamily: serif, fontSize: 32 },
+  title: { fontWeight: '700', fontSize: 32 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 14 },
   input: { flex: 1, height: 48, fontSize: 16 },
   note: { fontSize: 14, lineHeight: 20 },
+  seeAll: { paddingHorizontal: 22 },
+  seeAllText: { fontSize: 16, fontWeight: '600' },
 });

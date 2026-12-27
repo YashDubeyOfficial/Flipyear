@@ -1,7 +1,6 @@
 import { Canvas, Circle, Group, Path, RoundedRect } from '@shopify/react-native-skia';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { display } from '@/theme/palette';
 import { posters, type Poster } from '@/theme/posters';
 
 const YEAR = new Date().getFullYear();
@@ -62,5 +61,5 @@ export function YearBooks({ width, height }: { width: number; height: number }) 
 
 const styles = StyleSheet.create({
   book: { position: 'absolute' },
-  year: { position: 'absolute', left: 2, textAlign: 'center', fontFamily: display, includeFontPadding: false },
+  year: { position: 'absolute', left: 2, textAlign: 'center', fontWeight: '700', includeFontPadding: false },
 });

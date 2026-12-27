@@ -1,14 +1,16 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Chrome';
+import { CAROUSEL_ENABLED } from '@/lib/features';
 import { useSettings, type AlbumLayout } from '@/lib/settings';
 import { useTheme } from '@/theme/themes';
 
-export const LAYOUTS: { key: AlbumLayout; label: string; about: string }[] = [
+const ALL: { key: AlbumLayout; label: string; about: string }[] = [
   { key: 'wall', label: 'Wall', about: 'An endless wall of albums. Drag any way, tap to open.' },
   { key: 'topics', label: 'Topics', about: 'Trips, people and subjects in rows, with search.' },
   { key: 'carousel', label: 'Carousel', about: 'A turning ring of albums. Drag sideways, tap to open.' },
 ];
+export const LAYOUTS = ALL.filter((l) => l.key !== 'carousel' || CAROUSEL_ENABLED);
 
 /** The album layouts as three icons, to change them while looking at the albums. */
 export function LayoutSwitch() {

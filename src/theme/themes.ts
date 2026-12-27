@@ -5,6 +5,8 @@ const dark = {
   bg: '#000000',
   /** Behind the calendar book. */
   desk: '#1C1C21',
+  /** Over the month's colour behind the book, so the title and the buttons stay readable. */
+  deskShade: 'linear-gradient(180deg, rgba(12,12,16,0.18) 0%, rgba(12,12,16,0.42) 55%, rgba(12,12,16,0.72) 100%)',
   panel: '#1C1C1E',
   /** Pop-up menus. */
   sheet: '#29292C',
@@ -32,6 +34,7 @@ const light: Theme = {
   mode: 'light',
   bg: '#F2F2F7',
   desk: '#E9E9EF',
+  deskShade: 'linear-gradient(180deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.5) 55%, rgba(255,255,255,0.72) 100%)',
   panel: '#FFFFFF',
   sheet: '#FFFFFF',
   text: '#000000',

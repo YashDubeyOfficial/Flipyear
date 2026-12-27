@@ -5,7 +5,6 @@ import { YearCard, yearCardSize } from '@/components/book/YearCard';
 import { OnboardingButton, OnboardingFrame, OnboardingText, OnboardingTitle, useCompact } from '@/components/onboarding/Frame';
 import { YearBooks } from '@/components/onboarding/YearBooks';
 import { formatBytes, suggestedCandidates, sumBytes, useLibrary } from '@/lib/media';
-import { display } from '@/theme/palette';
 import { posters } from '@/theme/posters';
 
 /** What the scan found: the newest book and the space that could be freed. */
@@ -22,7 +21,7 @@ export default function Result() {
         if (!latest) return <YearBooks {...space} />;
         const card = yearCardSize(1);
         const unit = Math.min((space.width * 0.8) / card.width, (space.height * 0.94) / card.height, 620);
-        return <View style={yearCardSize(unit)}><YearCard year={latest.year} photo={latest.cover} unit={unit} /></View>;
+        return <View style={yearCardSize(unit)}><YearCard group={latest} unit={unit} /></View>;
       }}
       footer={<OnboardingButton label="Continue" onPress={() => router.replace('/onboarding/try')} />}>
       <OnboardingTitle>{latest ? 'Your books are ready' : 'No photos here yet'}</OnboardingTitle>
@@ -53,6 +52,6 @@ function Freed({ bytes }: { bytes: number }) {
 }
 
 const styles = StyleSheet.create({
-  size: { color: posters.saffron.page, fontFamily: display, fontSize: 60, lineHeight: 68, letterSpacing: -1, includeFontPadding: false },
+  size: { color: posters.saffron.page, fontWeight: '700', fontSize: 60, lineHeight: 68, letterSpacing: -1, includeFontPadding: false },
   sizeCompact: { fontSize: 46, lineHeight: 54 },
 });

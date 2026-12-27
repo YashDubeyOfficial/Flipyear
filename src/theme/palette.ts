@@ -1,6 +1,3 @@
-/** Display serif, embedded by the expo-font plugin (same name on iOS and Android). */
-export const display = 'SourceSerif4-Black';
-
 const YEAR = ['#AF52DE', '#0A84FF', '#FF9500', '#30B8C8', '#FFCC00', '#FF4336', '#34C759'];
 export const yearColor = (year: number) => YEAR[((year - 2020) % YEAR.length + YEAR.length) % YEAR.length];
 

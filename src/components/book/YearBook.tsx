@@ -3,13 +3,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue,
+  interpolateColor, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { CoverHalf, PageHalf, photosByDay, type Side } from '@/components/book/MonthPage';
+import { CoverHalf, PageHalf, dayAt, pageGeometry, photosByDay, type Side } from '@/components/book/MonthPage';
 import type { PhotoAsset } from '@/lib/media';
-import { yearColor } from '@/theme/palette';
+import { monthColor, yearColor } from '@/theme/palette';
 import { useTheme } from '@/theme/themes';
 
 /**
@@ -34,6 +34,16 @@ const SHEETS = [
   { reach: 0.0045, color: '#DEDBD7' },
 ];
 const BOARD = 0.021; // how far the cover board sticks out
+
+const SPREADS = Array.from({ length: LAST_SPREAD + 1 }, (_, i) => i);
+/** The colour of each spread: the year's for the cover, then one for each month. */
+export const spreadColors = (year: number, coverSlot: number) =>
+  SPREADS.map((s) => (s <= coverSlot ? yearColor(year) : monthColor(s)));
+/** Follows the pages, so the colour changes while a leaf turns. */
+export function useSpreadColor(year: number, coverSlot: number, progress: SharedValue<number>) {
+  const colors = spreadColors(year, coverSlot);
+  return useAnimatedStyle(() => ({ backgroundColor: interpolateColor(progress.get(), SPREADS, colors) }));
+}
 
 function clamp01(v: number) {
   'worklet';
@@ -90,27 +100,23 @@ function HingedHalf({ side, spread, progress, b, children }: {
 }
 
 /** The still part of the book on one side: cover board and page edges. */
-function BookBlock({ side, b, color, progress, from }: {
-  side: Side; b: number; color: string; progress: SharedValue<number>;
+function BookBlock({ side, b, year, progress, from }: {
+  side: Side; b: number; year: number; progress: SharedValue<number>;
   /** Spread whose turning lays the first page on the left. */
   from: number;
 }) {
   const right = side === 'right';
   const half = b * 0.427;
   const box = hingeBox(b);
-  const layer = (reach: number, extra: number, fill: string) => {
+  const layer = (reach: number, extra: number) => {
     const h = b * (0.58 + extra);
-    return (
-      <View
-        key={reach}
-        style={[
-          { position: 'absolute', top: (box.h - h) / 2, height: h, width: half + b * reach, backgroundColor: fill },
-          right ? { left: box.w } : { right: box.w },
-          outerCorners(right, b * (0.068 + reach / 2)),
-        ]}
-      />
-    );
+    return [
+      { position: 'absolute', top: (box.h - h) / 2, height: h, width: half + b * reach } as const,
+      right ? { left: box.w } : { right: box.w },
+      outerCorners(right, b * (0.068 + reach / 2)),
+    ];
   };
+  const board = useSpreadColor(year, from, progress);
   // Nothing lies on the left until the first leaf lands, nor on the right after the last.
   const style = useAnimatedStyle(() => ({
     opacity: right ? clamp01((LAST_SPREAD - progress.get()) * 12) : clamp01((progress.get() - from - 0.9) * 12),
@@ -125,13 +131,13 @@ function BookBlock({ side, b, color, progress, from }: {
         { transform: [{ perspective: PERSPECTIVE * b }, { rotateY: `${right ? -REST : REST}deg` }] },
         style,
       ]}>
-      {layer(BOARD, 0.014, color)}
-      {SHEETS.map((s) => layer(s.reach, 0, s.color))}
+      <Animated.View style={[layer(BOARD, 0.014), board]} />
+      {SHEETS.map((s) => <View key={s.reach} style={[layer(s.reach, 0), { backgroundColor: s.color }]} />)}
     </Animated.View>
   );
 }
 
-export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread }: {
+export function YearBook({ year, months, b, progress, coverSlot, goal, turned = false, onSpread, onDay }: {
   year: number;
   months?: Map<number, PhotoAsset[]>;
   b: number;
@@ -141,10 +147,16 @@ export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread 
   coverSlot: number;
   /** A spread being travelled to, so that every page on the way is there to turn. */
   goal: number | null;
+  /** The book lies in a QuarterTurn. Drags are reported for the screen, not for the turned book. */
+  turned?: boolean;
   onSpread: (spread: number) => void;
+  /** A day with photos was tapped. */
+  onDay: (month: number, day: number) => void;
 }) {
   const [current, setCurrent] = useState(coverSlot);
-  const start = useSharedValue(0);
+  // Where the drag began, or null between drags. The first move sets it: onStart can
+  // arrive after that move, which showed the page of the drag before for an instant.
+  const start = useSharedValue<number | null>(null);
   const color = yearColor(year);
   const { bookShadow } = useTheme();
   const photos = useMemo(
@@ -165,14 +177,14 @@ export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread 
   );
 
   const travel = b * 0.8;
-  const pan = Gesture.Pan()
-    .activeOffsetX([-8, 8])
-    .failOffsetY([-24, 24])
-    .onStart(() => { start.set(progress.get()); })
+  const [along, across]: [[number, number], [number, number]] = [[-8, 8], [-24, 24]];
+  const pan = (turned ? Gesture.Pan().activeOffsetY(along).failOffsetX(across) : Gesture.Pan().activeOffsetX(along).failOffsetY(across))
     .onUpdate((e) => {
-      const raw = start.get() - e.translationX / travel;
+      const began = start.get() ?? progress.get();
+      if (start.get() === null) start.set(began);
+      const raw = began - (turned ? e.translationY : e.translationX) / travel;
       // One leaf per drag, as with a hand. The first and last page give a little, then resist.
-      const from = Math.round(start.get());
+      const from = Math.round(began);
       const page = Math.max(from - 1, Math.min(from + 1, raw));
       progress.set(
         page < coverSlot ? coverSlot + (page - coverSlot) * 0.2
@@ -181,12 +193,33 @@ export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread 
       );
     })
     .onEnd((e) => {
-      const velocity = -e.velocityX / travel;
-      const from = Math.round(start.get());
+      const velocity = -(turned ? e.velocityY : e.velocityX) / travel;
+      const from = Math.round(start.get() ?? progress.get());
       const next = Math.max(from - 1, Math.min(from + 1, Math.round(progress.get() + velocity * 0.24)));
       const target = Math.max(coverSlot, Math.min(LAST_SPREAD, next));
       progress.set(withSpring(target, { ...FLIP, velocity }));
-    });
+    })
+    .onFinalize(() => { start.set(null); });
+
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const press = (month: number, x: number, y: number) => {
+    const day = dayAt(pageGeometry(b, year, month), x, y);
+    if (day === null || !photos[month - 1].has(day)) return;
+    Haptics.selectionAsync();
+    onDay(month, day);
+  };
+  const tap = Gesture.Tap().maxDistance(10).onEnd((e) => {
+    const at = progress.get();
+    const month = Math.round(at);
+    if (month <= coverSlot || Math.abs(at - month) > 0.02) return;
+    // From the screen back onto the page, which leans toward the viewer around the spine.
+    const sx = e.x - area.w / 2;
+    const lean = (REST * Math.PI) / 180;
+    const depth = PERSPECTIVE * b;
+    const reach = (Math.abs(sx) * depth) / (depth * Math.cos(lean) + Math.abs(sx) * Math.sin(lean));
+    const y = (e.y - area.h / 2) * (1 - (reach * Math.sin(lean)) / depth);
+    scheduleOnRN(press, month, Math.sign(sx) * reach, y);
+  });
 
   const spreads = [];
   const low = Math.max(coverSlot, Math.min(current - 2, goal ?? current));
@@ -194,8 +227,8 @@ export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread 
   for (let s = low; s <= high; s++) spreads.push(s);
 
   return (
-    <GestureDetector gesture={pan}>
-      <View style={styles.stage}>
+    <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+      <View style={styles.stage} onLayout={({ nativeEvent: { layout } }) => setArea({ w: layout.width, h: layout.height })}>
         <View style={styles.spine}>
           <View
             style={[
@@ -204,8 +237,8 @@ export function YearBook({ year, months, b, progress, coverSlot, goal, onSpread 
               { boxShadow: `0px ${b * 0.2}px ${b * 0.13}px ${bookShadow}` },
             ]}
           />
-          <BookBlock side="left" b={b} color={color} progress={progress} from={coverSlot} />
-          <BookBlock side="right" b={b} color={color} progress={progress} from={coverSlot} />
+          <BookBlock side="left" b={b} year={year} progress={progress} from={coverSlot} />
+          <BookBlock side="right" b={b} year={year} progress={progress} from={coverSlot} />
           {spreads.flatMap((s) =>
             (['left', 'right'] as const).map((side) => (
               <HingedHalf key={`${s}-${side}`} side={side} spread={s} progress={progress} b={b}>

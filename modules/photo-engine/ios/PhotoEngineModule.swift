@@ -63,6 +63,39 @@ public class PhotoEngineModule: Module {
       return pixels
     }.runOnQueue(pixelQueue)
 
+    // Keeps a small picture of a photo that is about to be deleted. iOS shows no app what is in
+    // Recently Deleted. The file cannot be read while the phone is locked and stays out of the backup.
+    AsyncFunction("keepPictureAsync") { (assetId: String, path: String) throws in
+      let image = UIImage(cgImage: try Self.read(assetId, side: 400, cover: false))
+      guard let data = image.jpegData(compressionQuality: 0.6) else { throw PhotoUnavailable() }
+      var url = URL(fileURLWithPath: path)
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try url.setResourceValues(values)
+    }.runOnQueue(pixelQueue)
+
+    // Which of these are in the library, for example because they were recovered in Photos.
+    AsyncFunction("presentAsync") { (assetIds: [String]) -> [String] in
+      let ids = Dictionary(assetIds.map { ($0.replacingOccurrences(of: "ph://", with: ""), $0) }, uniquingKeysWith: { a, _ in a })
+      var present: [String] = []
+      PHAsset.fetchAssets(withLocalIdentifiers: Array(ids.keys), options: nil).enumerateObjects { asset, _, _ in
+        if let id = ids[asset.localIdentifier] { present.append(id) }
+      }
+      return present
+    }.runOnQueue(pixelQueue)
+
+    Function("getAppIcon") { () -> String in
+      let name = { MainActor.assumeIsolated { UIApplication.shared.alternateIconName ?? "default" } }
+      return Thread.isMainThread ? name() : DispatchQueue.main.sync(execute: name)
+    }
+
+    AsyncFunction("setAppIcon") { (name: String, promise: Promise) in
+      UIApplication.shared.setAlternateIconName(name == "default" ? nil : name) { error in
+        if let error { promise.reject("ERR_APP_ICON", error.localizedDescription) } else { promise.resolve() }
+      }
+    }.runOnQueue(.main)
+
     // The search model can be downloaded again at any time, so it stays out of the owner's iCloud backup.
     Function("skipBackup") { (path: String) in
       var url = URL(fileURLWithPath: path)

@@ -4,7 +4,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { AssetImage } from '@/components/ui/AssetImage';
 import { GlassButton, Icon } from '@/components/ui/Chrome';
 import { MONTHS, MONTH_NAMES, formatBytes, type YearGroup } from '@/lib/media';
-import { display, yearColor } from '@/theme/palette';
+import { yearColor } from '@/theme/palette';
 
 const ROWS = [0, 4, 8];
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, gap: 18 },
   // Leaves room for the settings button on the same row.
   head: { height: 60, justifyContent: 'center', paddingRight: 64 },
-  year: { fontFamily: display, fontSize: 38, lineHeight: 42, includeFontPadding: false },
+  year: { fontWeight: '700', fontSize: 38, lineHeight: 42, includeFontPadding: false },
   facts: { fontSize: 14 },
   grid: { flex: 1, gap: 10 },
   row: { flex: 1, flexDirection: 'row', gap: 10 },

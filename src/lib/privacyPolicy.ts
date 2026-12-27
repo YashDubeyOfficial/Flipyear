@@ -9,7 +9,7 @@ const EXPO_PRIVACY_URL = 'https://expo.dev/privacy-explained';
 export const PRIVACY_UPDATED = '27 December 2026';
 
 export const PRIVACY_INTRO =
-  'Flipbook Cleaner turns the photos on your phone into year flipbooks and helps you clean up the ones you don’t want. This policy explains what the app does with your data.';
+  'Flipsy turns the photos on your phone into year flipbooks and helps you clean up the ones you don’t want. This policy explains what the app does with your data.';
 
 type Section = {
   title: string;
@@ -27,7 +27,8 @@ export const PRIVACY_SECTIONS: Section[] = [
       'With your permission, the app reads your photos and videos, and details such as date, size and type, to build the flipbooks and suggest items to clean up.',
       'To make albums, the app looks for similar photos, copies, subjects such as “dog” or “beach”, and faces that appear in several photos. It also reads the location saved in a photo, if there is one, to group trips. It doesn’t find out who a person is, and it doesn’t ask for your phone’s current location.',
       'This all happens on your phone. Your photos and videos are not uploaded, and we never see them.',
-      'The app deletes only items you choose, and your phone asks you to confirm first where the system supports it. On iPhone, deleted items go to Recently Deleted. On Android, they are removed for good.',
+      'The app deletes only items you choose, and your phone asks you to confirm first where the system supports it. Deleted items stay in Recently Deleted on iPhone, and in the phone’s bin on Android 11 or later, for about 30 days. On older Android versions they are removed for good.',
+      'So that you can see what you deleted, the app on iPhone keeps a small picture of each item you delete with it, for up to 30 days. These pictures stay on your phone, are left out of backups, and you can clear them in the bin at any time. The bin, and the whole app if you choose so in Settings, opens with Face ID, Touch ID, a fingerprint or your passcode. Your phone does that check, and the app never receives your face or fingerprint.',
       'If you share a picture from the app, it goes to the app or person you pick.',
     ],
   },

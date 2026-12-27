@@ -14,7 +14,9 @@ import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import { create } from 'zustand';
 
-export const storage = createMMKV({ id: 'flipbook-cleaner' });
+import { duringSystemPrompt } from './lock';
+
+export const storage = createMMKV({ id: 'flipsy' });
 
 export type PhotoAsset = {
   id: string;
@@ -40,6 +42,8 @@ export type YearGroup = {
   year: number;
   assets: PhotoAsset[];
   cover: PhotoAsset;
+  /** Up to two more photos, for the pages behind the cover. */
+  pages: PhotoAsset[];
   months: Map<number, PhotoAsset[]>;
   estBytes: number;
 };
@@ -111,7 +115,7 @@ function toPhoto(m: AssetMetadata): PhotoAsset | null {
 async function ensurePermission() {
   const current = await getPermissionsAsync(false, ['photo', 'video']);
   if (current.granted) return current;
-  return requestPermissionsAsync(false, ['photo', 'video']);
+  return duringSystemPrompt(() => requestPermissionsAsync(false, ['photo', 'video']));
 }
 
 async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoAsset[]> {
@@ -136,6 +140,21 @@ async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoA
   return all.sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** Two photos from elsewhere in the year: other months first, favourites before the rest, screenshots only if need be. */
+function pagesBehind(cover: PhotoAsset, list: PhotoAsset[]) {
+  const pages: PhotoAsset[] = [];
+  const rank = (a: PhotoAsset) =>
+    (a.isScreenshot || a.mediaType === 'video' ? 4 : 0) + (a.isFavorite ? 0 : 1)
+    + ([cover, ...pages].some((p) => p.month === a.month) ? 2 : 0);
+  while (pages.length < 2) {
+    let best: PhotoAsset | undefined;
+    for (const a of list) if (a !== cover && !pages.includes(a) && (!best || rank(a) < rank(best))) best = a;
+    if (!best) break;
+    pages.push(best);
+  }
+  return pages;
+}
+
 function groupByYear(assets: PhotoAsset[]): YearGroup[] {
   const byYear = new Map<number, PhotoAsset[]>();
   for (const a of assets) {
@@ -153,7 +172,7 @@ function groupByYear(assets: PhotoAsset[]): YearGroup[] {
         months.set(a.month, ml);
       }
       const cover = list.find((a) => a.isFavorite && a.mediaType === 'image') ?? list[0];
-      return { year, assets: list, cover, months, estBytes: sumBytes(list) };
+      return { year, assets: list, cover, pages: pagesBehind(cover, list), months, estBytes: sumBytes(list) };
     });
 }
 
@@ -188,7 +207,7 @@ export function suggestedCandidates(assets: PhotoAsset[]): PhotoAsset[] {
 
 export async function deleteAssets(ids: string[]): Promise<void> {
   // Platform shows its own confirmation (PhotoKit / MediaStore consent).
-  await Asset.delete(ids.map((id) => new Asset(id)));
+  await duringSystemPrompt(() => Asset.delete(ids.map((id) => new Asset(id))));
 }
 
 export function formatBytes(bytes: number): string {
@@ -242,7 +261,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
   recheckAccess: async () => {
     const perm = await getPermissionsAsync(false, ['photo', 'video']);
-    if (perm.granted) await get().scan();
+    // With the same selected photos as before there is nothing new to read.
+    if (perm.granted && !(get().limited && perm.accessPrivileges === 'limited')) await get().scan();
   },
   chooseMorePhotos: async () => {
     if (Platform.OS === 'ios') {
@@ -256,7 +276,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
       await presentPermissionsPicker();
       return;
     }
-    await presentPermissionsPicker();
+    await duringSystemPrompt(presentPermissionsPicker);
     await get().scan();
   },
   removeAssets: (ids) => {

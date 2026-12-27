@@ -41,7 +41,7 @@ export function AlbumRow({ title, note, albums, side, inset, onOpen }: {
 const styles = StyleSheet.create({
   section: { gap: 12 },
   heading: { fontSize: 20, fontWeight: '700' },
-  name: { fontSize: 15, fontWeight: '600', marginTop: 8 },
-  count: { fontSize: 13, lineHeight: 18 },
+  name: { fontSize: 17, fontWeight: '700', marginTop: 9 },
+  count: { fontSize: 14, lineHeight: 19 },
   middle: { textAlign: 'center' },
 });

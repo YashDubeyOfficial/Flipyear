@@ -1,6 +1,12 @@
 package expo.modules.photoengine
 
+import android.app.Activity
+import android.content.ComponentName
+import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
@@ -11,8 +17,13 @@ import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Size
+import android.view.WindowManager
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
@@ -20,6 +31,8 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import expo.modules.kotlin.activityresult.AppContextActivityResultContract
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
@@ -27,6 +40,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.Serializable
 import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.max
@@ -50,9 +64,59 @@ class PhotoEngineModule : Module() {
     )
   }
   private val detector by detectorDelegate
+  private lateinit var consent: AppContextActivityResultLauncher<Consent, Boolean>
 
   override fun definition() = ModuleDefinition {
     Name("PhotoEngine")
+
+    RegisterActivityContracts {
+      consent = registerForActivityResult(ConsentContract())
+    }
+
+    Constants("hasBin" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R))
+
+    // Each of these brings up Android's own question first. False means the owner said no.
+    AsyncFunction("binAsync") Coroutine { assetIds: List<String>, action: String ->
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw NoBin()
+      // Android takes no more than 2000 items at once.
+      assetIds.chunked(2000).all { consent.launch(Consent(ArrayList(it), action)) }
+    }
+
+    AsyncFunction("binnedAsync") Coroutine { ->
+      withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) emptyList() else binned()
+      }
+    }
+
+    Function("getAppIcon") {
+      ICONS.firstOrNull { context.packageManager.getComponentEnabledSetting(icon(it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED }
+        ?: ICONS[0]
+    }
+
+    // The chosen entry goes on first, so the app never leaves the launcher.
+    AsyncFunction("setAppIcon") { name: String ->
+      if (name !in ICONS) throw IllegalArgumentException("Unknown icon $name")
+      for (each in ICONS.sortedByDescending { it == name }) {
+        context.packageManager.setComponentEnabledSetting(
+          icon(each),
+          if (each == name) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+          PackageManager.DONT_KILL_APP
+        )
+      }
+    }
+
+    AsyncFunction("hideFromRecents") { hide: Boolean ->
+      val activity = appContext.currentActivity ?: return@AsyncFunction
+      activity.runOnUiThread {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          activity.setRecentsScreenshotEnabled(!hide)
+        } else if (hide) {
+          activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+          activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+      }
+    }
 
     AsyncFunction("labelAsync") Coroutine { assetId: String ->
       withContext(Dispatchers.IO) {
@@ -117,6 +181,41 @@ class PhotoEngineModule : Module() {
       if (labelerDelegate.isInitialized()) labeler.close()
       if (detectorDelegate.isInitialized()) detector.close()
     }
+  }
+
+  private fun icon(name: String) = ComponentName(context.packageName, "${context.packageName}.Icon_$name")
+
+  /** What lies in the phone's bin, the newest first. Android empties it after 30 days. */
+  @RequiresApi(Build.VERSION_CODES.R)
+  private fun binned(): List<Map<String, Any>> {
+    val columns = arrayOf(
+      MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.MEDIA_TYPE, MediaStore.MediaColumns.DATE_EXPIRES,
+      MediaStore.MediaColumns.DURATION
+    )
+    val query = Bundle().apply {
+      putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+      putString(
+        ContentResolver.QUERY_ARG_SQL_SELECTION,
+        "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
+      )
+      putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.MediaColumns.DATE_EXPIRES} DESC")
+    }
+    val found = mutableListOf<Map<String, Any>>()
+    context.contentResolver.query(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), columns, query, null)?.use { row ->
+      while (row.moveToNext()) {
+        val video = row.getInt(1) == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+        val home = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        found.add(
+          mapOf(
+            "id" to ContentUris.withAppendedId(home, row.getLong(0)).toString(),
+            "video" to video,
+            "leavesAt" to row.getLong(2) * 1000.0,
+            "durationSec" to row.getLong(3) / 1000.0
+          )
+        )
+      }
+    }
+    return found
   }
 
   /** The turn, size and move that bring the points closest to [GOAL], and how far off they stay. */
@@ -199,3 +298,30 @@ class PhotoEngineModule : Module() {
 private val GOAL = listOf(PointF(38.2946f, 51.6963f), PointF(73.5318f, 51.5014f), PointF(41.5493f, 92.3655f), PointF(70.7299f, 92.2041f))
 
 internal class PhotoUnavailable : CodedException("The photo could not be read on this device")
+
+/** The launcher entries that plugins/withAppIcons.js makes, the default one first. */
+private val ICONS = listOf("default", "sunset")
+
+internal class NoBin : CodedException("This version of Android has no bin")
+
+/** What to do with these items: "bin", "restore" or "delete". */
+internal data class Consent(val assetIds: ArrayList<String>, val action: String) : Serializable
+
+private class ConsentContract : AppContextActivityResultContract<Consent, Boolean> {
+  private val sender = ActivityResultContracts.StartIntentSenderForResult()
+
+  @RequiresApi(Build.VERSION_CODES.R)
+  override fun createIntent(context: Context, input: Consent): Intent {
+    val uris = input.assetIds.map(Uri::parse)
+    val resolver = context.contentResolver
+    val request = when (input.action) {
+      "bin" -> MediaStore.createTrashRequest(resolver, uris, true)
+      "restore" -> MediaStore.createTrashRequest(resolver, uris, false)
+      "delete" -> MediaStore.createDeleteRequest(resolver, uris)
+      else -> throw IllegalArgumentException("Unknown action ${input.action}")
+    }
+    return sender.createIntent(context, IntentSenderRequest.Builder(request.intentSender).build())
+  }
+
+  override fun parseResult(input: Consent, resultCode: Int, intent: Intent?) = resultCode == Activity.RESULT_OK
+}
