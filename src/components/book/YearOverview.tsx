@@ -70,10 +70,10 @@ export function YearOverview({ group, text, muted, cleanUpMonth, onOpen, onClean
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, gap: 18 },
-  // Leaves room for the settings button on the same row.
-  head: { height: 60, justifyContent: 'center', paddingRight: 64 },
-  year: { fontWeight: '700', fontSize: 38, lineHeight: 42, includeFontPadding: false },
+  root: { flex: 1, gap: 14 },
+  // The year shares its row with the round buttons; the facts go under them, across the whole pane.
+  head: { gap: 12 },
+  year: { fontWeight: '700', fontSize: 38, lineHeight: 48, includeFontPadding: false },
   facts: { fontSize: 14 },
   grid: { flex: 1, gap: 10 },
   row: { flex: 1, flexDirection: 'row', gap: 10 },
