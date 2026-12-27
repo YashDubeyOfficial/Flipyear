@@ -12,8 +12,13 @@ const WINDOW_MS = 3 * 60_000;
 /** Without a fingerprint, only a rapid burst counts as similar. */
 const BURST_MS = 3_000;
 const MAX_GROUP = 9;
-const LIKENESS = 0.86;
-const MAX_TONE_SHIFT = 0.16;
+/**
+ * How alike two shots must be. Tuned on re-framed copies of real photos and on
+ * different photos: light may change between shots, but colour hardly does.
+ */
+const LIKENESS = 0.9;
+const MAX_LIGHT_SHIFT = 0.16;
+const MAX_HUE_SHIFT = 0.04;
 const WORKERS = 3;
 /** Longest wait for fingerprints before showing the month without the rest. */
 const PATIENCE_MS = 6_000;
@@ -43,8 +48,10 @@ function decode(hash: string): Fingerprint {
 }
 
 function looksAlike(a: Fingerprint, b: Fingerprint) {
-  const shift = Math.max(...a.tone.map((v, i) => Math.abs(v - b.tone[i])));
-  if (shift > MAX_TONE_SHIFT) return false;
+  const shift = a.tone.map((v, i) => v - b.tone[i]);
+  const light = (shift[0] + shift[1] + shift[2]) / 3;
+  if (Math.abs(light) > MAX_LIGHT_SHIFT) return false;
+  if (shift.some((v) => Math.abs(v - light) > MAX_HUE_SHIFT)) return false;
   if (a.energy < 0.01 && b.energy < 0.01) return true;
   const dot = a.shape.reduce((s, v, i) => s + v * b.shape[i], 0);
   return dot / (a.energy * b.energy || 1) > LIKENESS;
@@ -82,26 +89,27 @@ function candidates(sorted: PhotoAsset[]) {
   );
 }
 
+/** Whether two images are shots of one thing. Fingerprints decide; without them, only a rapid burst counts. */
+function similar(a: PhotoAsset, b: PhotoAsset, looks: Map<string, Fingerprint>) {
+  if (a.mediaType !== 'image' || b.mediaType !== 'image') return false;
+  const x = looks.get(a.id);
+  const y = looks.get(b.id);
+  if (x && y) return looksAlike(x, y);
+  return (
+    Math.abs(a.createdAt - b.createdAt) < BURST_MS && a.isScreenshot === b.isScreenshot &&
+    a.width === b.width && a.height === b.height
+  );
+}
+
 function group(sorted: PhotoAsset[], looks: Map<string, Fingerprint>): PhotoGroup[] {
   const groups: PhotoGroup[] = [];
   // Recent stacks stay open, so one different shot in between does not split a series.
   let open: PhotoGroup[] = [];
   for (const a of sorted) {
     open = open.filter((g) => a.createdAt - g.assets[g.assets.length - 1].createdAt < WINDOW_MS);
-    const mine = looks.get(a.id);
-    const home =
-      a.mediaType === 'image'
-        ? open.find((g) => {
-            const last = g.assets[g.assets.length - 1];
-            if (g.assets.length >= MAX_GROUP || last.mediaType !== 'image') return false;
-            const theirs = looks.get(last.id);
-            if (mine && theirs) return looksAlike(mine, theirs);
-            return (
-              a.createdAt - last.createdAt < BURST_MS && a.isScreenshot === last.isScreenshot &&
-              a.width === last.width && a.height === last.height
-            );
-          })
-        : undefined;
+    // Alike with every shot in the stack, not just the latest: small steps can't add up to a
+    // different photo, and all of them match the best one, whichever gets starred.
+    const home = open.find((g) => g.assets.length < MAX_GROUP && g.assets.every((b) => similar(a, b, looks)));
     if (home) {
       home.assets.push(a);
     } else {
@@ -127,6 +135,22 @@ function compare(sorted: PhotoAsset[], live: () => boolean) {
   return Promise.all(Array.from({ length: WORKERS }, work));
 }
 
+function looksOf(sorted: PhotoAsset[]) {
+  const looks = new Map<string, Fingerprint>();
+  for (const a of candidates(sorted)) {
+    const hash = storage.getString(cacheKey(a.id));
+    if (hash) looks.set(a.id, decode(hash));
+  }
+  return looks;
+}
+
+/** Every stack of similar shots in these photos, newest first. */
+export async function findSimilar(assets: PhotoAsset[], live: () => boolean) {
+  const sorted = byTime(assets);
+  await compare(sorted, live);
+  return group(sorted, looksOf(sorted)).filter((g) => g.assets.length > 1).reverse();
+}
+
 /** Starts comparing a month once it has been on show for a moment. Returns a stop function. */
 export function compareAhead(assets: PhotoAsset[]) {
   let live = true;
@@ -149,12 +173,7 @@ export function useSimilarGroups(assets: PhotoAsset[]) {
 
   const groups = useMemo(() => {
     if (!ready) return [];
-    const looks = new Map<string, Fingerprint>();
-    for (const a of candidates(sorted)) {
-      const hash = storage.getString(cacheKey(a.id));
-      if (hash) looks.set(a.id, decode(hash));
-    }
-    return group(sorted, looks);
+    return group(sorted, looksOf(sorted));
   }, [ready, sorted]);
   return { groups, ready };
 }

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -7,18 +7,26 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CREATE_VIDEO_ENABLED } from '@/lib/features';
 import { MONTHS, useLibrary } from '@/lib/media';
-import { hp, wp } from '@/lib/responsive';
-import { colors, serif } from '@/lib/theme';
+import { hp, wp } from '@/theme/responsive';
+import { serif } from '@/theme/theme';
+import { useTheme } from '@/theme/themes';
 
 const TEMPLATES = ['Original', 'Timeline', 'Calendar Journal', 'Big Shots', 'Film Collage'] as const;
 
+/** Keeps links to the hidden screen out too. */
+export default function CreateRoute() {
+  return CREATE_VIDEO_ENABLED ? <Create /> : <Redirect href="/" />;
+}
+
 /** V1–V7 — template picker with Vertical/Horizontal toggle.
  *  Export encoder is the phase-2 spike in trd.md §7; preview is live here. */
-export default function Create() {
+function Create() {
   const { year: yearParam } = useLocalSearchParams<{ year: string }>();
   const year = Number(yearParam) || new Date().getFullYear();
   const { years } = useLibrary();
+  const c = useTheme();
   const [template, setTemplate] = useState<(typeof TEMPLATES)[number]>('Original');
   const [horizontal, setHorizontal] = useState(false);
   const [monthIdx, setMonthIdx] = useState(0);
@@ -49,15 +57,13 @@ export default function Create() {
   const collage = (monthAssets[month] ?? []).slice(0, 12);
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]}>
       <View style={styles.head}>
-        <Pressable style={styles.pill} onPress={() => router.back()}>
-          <Text style={styles.pillText}>‹</Text>
+        <Pressable style={[styles.pill, { backgroundColor: c.faint }]} onPress={() => router.back()}>
+          <Text style={[styles.pillText, { color: c.text }]}>‹</Text>
         </Pressable>
-        <Text style={styles.title}>{template}</Text>
-        <Pressable style={styles.offer} onPress={() => router.push('/paywall')}>
-          <Text style={styles.offerText}>Pro Offer</Text>
-        </Pressable>
+        <Text style={[styles.title, { color: c.text }]}>{template}</Text>
+        <View style={styles.headSpacer} />
       </View>
 
       <View style={styles.stage}>
@@ -85,15 +91,15 @@ export default function Create() {
         </Animated.View>
       </View>
 
-      <View style={styles.toggle}>
+      <View style={[styles.toggle, { backgroundColor: c.faint }]}>
         {(['Vertical', 'Horizontal'] as const).map((label) => {
           const active = horizontal === (label === 'Horizontal');
           return (
             <Pressable
               key={label}
-              style={[styles.toggleBtn, active && styles.toggleOn]}
+              style={[styles.toggleBtn, active && { backgroundColor: c.action }]}
               onPress={() => setHorizontal(label === 'Horizontal')}>
-              <Text style={[styles.toggleText, active && { color: '#000' }]}>{label}</Text>
+              <Text style={[styles.toggleText, { color: active ? c.onAction : c.text }]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -103,35 +109,34 @@ export default function Create() {
         {TEMPLATES.map((t) => (
           <Pressable
             key={t}
-            style={[styles.templateChip, template === t && styles.templateOn]}
+            style={[styles.templateChip, { backgroundColor: template === t ? c.action : c.panel }]}
             onPress={() => setTemplate(t)}>
-            <Text style={[styles.templateText, template === t && { color: '#000' }]}>{t}</Text>
+            <Text style={[styles.templateText, { color: template === t ? c.onAction : c.text }]}>{t}</Text>
           </Pressable>
         ))}
       </ScrollView>
 
       <Pressable
-        style={styles.cta}
+        style={[styles.cta, { backgroundColor: c.action }]}
         onPress={() =>
           Alert.alert(
             'Export coming next',
             'Template preview is live. MP4 export is the encoder spike in trd.md §7 — next build step.',
           )
         }>
-        <Text style={styles.ctaText}>{template === 'Original' ? 'Create Video' : 'Use This Style'}</Text>
+        <Text style={[styles.ctaText, { color: c.onAction }]}>{template === 'Original' ? 'Create Video' : 'Use This Style'}</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, padding: wp(5), gap: hp(2) },
+  root: { flex: 1, padding: wp(5), gap: hp(2) },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: colors.text, fontFamily: serif, fontSize: 20 },
-  pill: { backgroundColor: colors.pill, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
-  pillText: { color: colors.text, fontWeight: '700' },
-  offer: { backgroundColor: colors.pill, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  offerText: { color: '#FFD60A', fontWeight: '700', fontSize: 12 },
+  title: { fontFamily: serif, fontSize: 20 },
+  pill: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  pillText: { fontWeight: '700' },
+  headSpacer: { width: 40 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   preview: { backgroundColor: '#FBF8F1', borderRadius: 16, padding: 14, overflow: 'hidden' },
   previewV: { width: wp(60), height: hp(46) },
@@ -145,16 +150,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.8)', transform: [{ rotateZ: '-4deg' }],
   },
   toggle: {
-    flexDirection: 'row', alignSelf: 'center', backgroundColor: colors.pill,
+    flexDirection: 'row', alignSelf: 'center',
     borderRadius: 999, padding: 4,
   },
   toggleBtn: { borderRadius: 999, paddingHorizontal: 20, paddingVertical: 9 },
-  toggleOn: { backgroundColor: '#fff' },
-  toggleText: { color: colors.text, fontWeight: '600' },
+  toggleText: { fontWeight: '600' },
   strip: { gap: 10, paddingVertical: 4 },
-  templateChip: { backgroundColor: colors.panel, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
-  templateOn: { backgroundColor: '#fff' },
-  templateText: { color: colors.text, fontWeight: '600' },
-  cta: { backgroundColor: '#fff', borderRadius: 999, paddingVertical: 17, alignItems: 'center' },
-  ctaText: { color: '#000', fontWeight: '700', fontSize: 16 },
+  templateChip: { borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14 },
+  templateText: { fontWeight: '600' },
+  cta: { borderRadius: 999, paddingVertical: 17, alignItems: 'center' },
+  ctaText: { fontWeight: '700', fontSize: 16 },
 });

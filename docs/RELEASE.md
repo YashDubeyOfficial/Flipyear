@@ -150,16 +150,14 @@ Build numbers are set automatically. You only change `version` in `app.json`.
 ## Before you submit
 
 ### Fix in the app first
-- [ ] The Pro screen shows "Not wired yet". Connect real purchases or hide it.
-- [ ] Create Video shows "Export coming next". Finish it or hide it.
-- [ ] Replace the app icon and splash logo. They are still Expo's default ones, on both phones.
 - [ ] Settle the app name and ID. `com.yashdubey.flipbookcleaner` can't change after the first upload.
 
 ### Both stores
-- [ ] Read [PRIVACY.md](../PRIVACY.md) and make it yours. It's a draft, not legal advice. Add your
-      name or company as it appears in the store, and a contact address.
+- [ ] Read [PRIVACY.md](../PRIVACY.md) and make it yours. It's a draft, not legal advice. The app shows
+      the same text from `src/lib/privacyPolicy.ts`, so change both. Add your
+      name or company as it appears in the store.
 - [ ] Privacy policy link: `https://github.com/YashDubeyOfficial/Flipyear/blob/main/PRIVACY.md`.
-      If you make this repo private, host the page elsewhere and change `src/lib/links.ts`.
+      If you make this repo private, host the page elsewhere and change `src/lib/privacyPolicy.ts`.
 
 ### App Store Connect
 - [ ] **App Privacy:** choose "Yes, we collect data". Add **Device ID** (App Functionality, Analytics)

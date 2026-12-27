@@ -8,15 +8,16 @@
     "scheme": "flipbookcleaner",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/app.icon",
       "bundleIdentifier": "com.yashdubey.flipbookcleaner",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device."
-      }
+      },
+      "deploymentTarget": "17.0"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#050807",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -25,11 +26,13 @@
       "package": "com.yashdubey.flipbookcleaner",
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.DOWNLOAD_WITHOUT_NOTIFICATION"
       ]
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -37,18 +40,17 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#050807",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
-      "expo-sqlite",
       [
         "expo-media-library",
         {
           "photosPermission": "Flipbook Cleaner turns your photos into year flipbooks and helps you clean up screenshots and duplicates. Everything stays on your device.",
           "savePhotosPermission": "Flipbook Cleaner saves a picture to your photo library when you choose Save Image, for example your month summary.",
-          "isAccessMediaLocationEnabled": false,
+          "isAccessMediaLocationEnabled": true,
           "granularPermissions": [
             "photo",
             "video"
@@ -71,7 +73,18 @@
         }
       ],
       "expo-video",
-      "./plugins/withAndroidRelease"
+      "./plugins/withAndroidRelease",
+      "react-native-fast-tflite",
+      "expo-asset",
+      "react-native-blob-util",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

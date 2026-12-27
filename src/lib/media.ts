@@ -32,8 +32,7 @@ export type PhotoAsset = {
   isScreenshot: boolean;
   isScreenRecording: boolean;
   isLive: boolean;
-  /** Estimated bytes. MediaLibrary SDK 58 exposes no file size;
-   *  resolved exactly for set-aside assets via resolveExactSize(). */
+  /** Estimated bytes. MediaLibrary SDK 58 exposes no file size. */
   estBytes: number;
 };
 
@@ -69,10 +68,25 @@ function usableDate(value: number | null): number | null {
   return year >= 1980 && year <= new Date().getFullYear() + 1 ? ms : null;
 }
 
+/** Noon on the day in names like IMG_20231205_101500.jpg, IMG-20231205-WA0001.jpg and Screenshot_2023-12-05.png. */
+function dateInName(name: string | null): number | null {
+  const found = name?.match(/(?:^|\D)(20\d\d)([-_.]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/);
+  return found ? usableDate(new Date(Number(found[1]), Number(found[3]) - 1, Number(found[4]), 12).getTime()) : null;
+}
+
+/** The capture date, or the best guess: chat images, downloads and restored backups often have none. */
+function dateOf(m: AssetMetadata): number | null {
+  const taken = usableDate(m.creationTime);
+  if (taken !== null) return taken;
+  const changed = usableDate(m.modificationTime);
+  const named = dateInName(m.filename);
+  // A restored backup counts as changed today, so an earlier day in the name is closer to the truth.
+  return named !== null && (changed === null || changed - named > 86_400_000) ? named : changed;
+}
+
 function toPhoto(m: AssetMetadata): PhotoAsset | null {
   if (m.mediaType !== MediaType.IMAGE && m.mediaType !== MediaType.VIDEO) return null;
-  // Downloads, chat images and converted files often have no capture date.
-  const createdAt = usableDate(m.creationTime) ?? usableDate(m.modificationTime);
+  const createdAt = dateOf(m);
   if (createdAt === null) return null;
   const d = new Date(createdAt);
   return {
@@ -94,13 +108,13 @@ function toPhoto(m: AssetMetadata): PhotoAsset | null {
   };
 }
 
-export async function ensurePermission() {
+async function ensurePermission() {
   const current = await getPermissionsAsync(false, ['photo', 'video']);
   if (current.granted) return current;
   return requestPermissionsAsync(false, ['photo', 'video']);
 }
 
-export async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoAsset[]> {
+async function scanLibrary(onProgress?: (count: number) => void): Promise<PhotoAsset[]> {
   const all: PhotoAsset[] = [];
   let offset = 0;
   for (;;) {
@@ -118,10 +132,11 @@ export async function scanLibrary(onProgress?: (count: number) => void): Promise
     if (page.length < PAGE) break;
     offset += PAGE;
   }
-  return all;
+  // Photos without a capture date come out of order.
+  return all.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export function groupByYear(assets: PhotoAsset[]): YearGroup[] {
+function groupByYear(assets: PhotoAsset[]): YearGroup[] {
   const byYear = new Map<number, PhotoAsset[]>();
   for (const a of assets) {
     const list = byYear.get(a.year) ?? [];

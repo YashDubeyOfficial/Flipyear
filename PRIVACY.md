@@ -1,6 +1,6 @@
 # Privacy policy for Flipbook Cleaner
 
-_Last updated: 26 December 2026_
+_Last updated: 27 December 2026_
 
 Flipbook Cleaner ("the app") turns the photos on your phone into year flipbooks and helps you
 clean up the ones you don't want. This policy explains what the app does with your data.
@@ -9,6 +9,10 @@ clean up the ones you don't want. This policy explains what the app does with yo
 
 - With your permission, the app reads your photos and videos, and details such as date, size
   and type, to build the flipbooks and suggest items to clean up.
+- To make albums, the app looks for similar photos, copies, subjects such as "dog" or "beach", and
+  faces that appear in several photos. It also reads the location saved in a photo, if there is
+  one, to group trips. It doesn't find out who a person is, and it doesn't ask for your phone's
+  current location.
 - This all happens on your phone. Your photos and videos are not uploaded, and we never see them.
 - The app deletes only items you choose, and your phone asks you to confirm first where the
   system supports it. On iPhone, deleted items go to Recently Deleted. On Android, they are
@@ -25,14 +29,23 @@ provider. The check sends:
 - your IP address, as with any internet request
 - the error text or failed update ID, if the app or an update failed to start
 
-We use this to deliver updates and find failures. It isn't linked to your identity and isn't
+If you choose to download sentence search, the search model comes from Hugging Face (Hugging Face,
+Inc.), which sees your IP address, as with any download. Your photos and what you search for stay on
+your phone.
+
+On Android, the app uses Google ML Kit to recognise subjects and faces. It works on your phone and
+your photos aren't sent, but ML Kit sends Google device and app information, and how well its
+features perform. See [Google's ML Kit data disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
+
+We use the update check to deliver updates and find failures. It isn't linked to your identity and isn't
 used for advertising or tracking. See [Expo's privacy information](https://expo.dev/privacy-explained).
 
 The app has no account, no ads and no analytics of its own, and we don't sell data.
 
 ## How long data is kept
 
-Settings and photo comparison results stay on your phone until you delete the app. Expo keeps
+Settings and what the app worked out about your photos, including face data, stay on your phone
+until you delete the app. Turning off sentence search in Settings removes its model and data. Expo keeps
 update records under its own retention rules.
 
 ## Your choices
@@ -51,4 +64,4 @@ If this policy changes, the new version appears on this page with a new date.
 
 ## Contact
 
-Open an issue at https://github.com/YashDubeyOfficial/Flipyear/issues
+Email [yashdubey.ai@gmail.com](mailto:yashdubey.ai@gmail.com)

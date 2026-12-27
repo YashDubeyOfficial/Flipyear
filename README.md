@@ -14,21 +14,46 @@ npm start               # then open the dev build
 ```
 Expo Go will not work for the full app (native modules).
 
+## Where things are
+```
+src/app/                 screens (Expo Router)
+src/components/splash/   opening animation (Skia)
+src/components/book/     year books and month pages
+src/components/cleanup/  photo wheel cards, swipe deck, finished month
+src/components/onboarding/
+src/components/ui/       shared: buttons, icons, wheel, images
+src/hooks/  src/lib/  src/theme/
+assets/app.icon          iPhone icon (Icon Composer), assets/images: Android icon and splash
+```
+
 ## Release it
 Store builds, OTA updates and credentials: [docs/RELEASE.md](docs/RELEASE.md)
 
 ## What's wired
 - Real library scan (paged Query.exeForMetadata), grouped year → month → day
-- Onboarding: permission → "Your Flipbook / free up X" → Try-it-now drag tutorial
+- Onboarding (first launch only): permission → "Your Flipbook / free up X" → Try-it-now drag tutorial
 - Home year arc with snap + haptics, Clean Up pill jumps to suggested month
 - Month calendar-collage flipbook, CTA label follows visible month, day tap → cleanup
 - Cleanup arc: sort (Date/Size/Suggested/Favorites), drag-right set-aside, undo,
   batch confirm → real delete (system sheet), month-cleaned stamp
-- Create-video template previews (Original/Timeline/Calendar Journal/Big Shots/
+- Hidden for now: create-video template previews (Original/Timeline/Calendar Journal/Big Shots/
   Film Collage × Vertical/Horizontal)
-- Settings + paywall shell
+- Settings, privacy policy screen, Skia opening animation
 
 ## Known next steps (from trd.md §7)
 - Sizes are estimates (SDK 58 MediaLibrary exposes no file size) — labelled in UI;
   resolve exact size per set-aside asset before release
-- MP4 export encoder spike; RevenueCat wiring; SQLite index cache (scan is in-memory now)
+- To do: finish Create Video (MP4 export, stretched style buttons, preview covering the title),
+  then set `CREATE_VIDEO_ENABLED` in `src/lib/features.ts`
+- SQLite index cache (scan is in-memory now)
+
+## Third-party model
+Sentence search uses CLIP ViT-B/32 from OpenAI, under the MIT License
+([full text](docs/licenses/CLIP-LICENSE.txt)). It is not part of the app: people who want it download it from
+[Software Mansion's ExecuTorch export](https://huggingface.co/software-mansion/clip-vit-base-patch32-ExecuTorch),
+about 162 MB, and it runs on the phone through `react-native-executorch`. The app needs iOS 17 or Android 8.
+
+`assets/models/sface.tflite` is SFace (`face_recognition_sface_2021dec.onnx`) from the
+[OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface), used under the
+Apache License 2.0 ([full text](docs/licenses/SFace-LICENSE.txt)). Changed: converted to TensorFlow Lite
+with 16-bit weights. It runs on the phone and groups photos of the same person.

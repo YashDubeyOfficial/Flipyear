@@ -6,12 +6,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { GlassButton, Icon } from '@/components/Chrome';
-import { BOOK_HEIGHT, BOOK_WIDTH, FLIP, YearBook } from '@/components/YearBook';
+import { GlassButton, Icon } from '@/components/ui/Chrome';
+import { BOOK_HEIGHT, BOOK_WIDTH, FLIP, YearBook } from '@/components/book/YearBook';
+import { CREATE_VIDEO_ENABLED } from '@/lib/features';
 import { MONTHS, MONTH_NAMES, useLibrary } from '@/lib/media';
-import { yearColor } from '@/lib/palette';
+import { yearColor } from '@/theme/palette';
 import { compareAhead } from '@/lib/similar';
-import { BUTTON, useStage } from '@/lib/stage';
+import { BUTTON, useStage } from '@/hooks/useStage';
+import { useTheme } from '@/theme/themes';
 
 /** Clear space between the book and the button rows. */
 const GAP = 14;
@@ -21,6 +23,7 @@ export default function YearFlipbook() {
   const year = Number(params.year);
   const group = useLibrary((s) => s.years).find((y) => y.year === year);
   const { box, edge, width, height } = useStage();
+  const c = useTheme();
   const [spread, setSpread] = useState(0);
   const [jumpOpen, setJumpOpen] = useState(false);
 
@@ -75,11 +78,11 @@ export default function YearFlipbook() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: c.desk }]}>
       <View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundImage: `linear-gradient(140deg, ${yearColor(year)}66 0%, ${yearColor(year)}2E 34%, rgba(28,28,33,0) 66%)` },
+          { backgroundImage: `linear-gradient(140deg, ${yearColor(year)}66 0%, ${yearColor(year)}2E 34%, ${c.desk}00 66%)` },
         ]}
       />
       <View
@@ -98,16 +101,18 @@ export default function YearFlipbook() {
             styles.title,
             { left: box.x, width: box.w, top: compact ? edge.top + 11 : height * 0.525 - b * 0.29 - Math.min(110, height * 0.115) },
           ]}>
-          <Text allowFontScaling={false} style={styles.titleText}>My {year}</Text>
+          <Text allowFontScaling={false} style={[styles.titleText, { color: c.text }]}>My {year}</Text>
         </View>
         <View style={{ position: 'absolute', left: edge.left, top: edge.top }}>
           <GlassButton label="Back" onPress={() => router.back()}><Icon name="back" size={19} /></GlassButton>
         </View>
-        <View style={{ position: 'absolute', right: edge.right, top: edge.top }}>
-          <GlassButton label="Create a recap" onPress={() => router.push({ pathname: '/create', params: { year } })}>
-            <Icon name="photos" size={22} />
-          </GlassButton>
-        </View>
+        {CREATE_VIDEO_ENABLED ? (
+          <View style={{ position: 'absolute', right: edge.right, top: edge.top }}>
+            <GlassButton label="Create a recap" onPress={() => router.push({ pathname: '/create', params: { year } })}>
+              <Icon name="photos" size={22} />
+            </GlassButton>
+          </View>
+        ) : null}
         <View pointerEvents="box-none" style={[styles.foot, { left: box.x, width: box.w, bottom: edge.bottom + (compact ? 0 : 24) }]}>
           <GlassButton label="Jump to a month" onPress={() => setJumpOpen(true)} style={{ width: 66 }}>
             <Icon name="more" size={20} />
@@ -117,8 +122,8 @@ export default function YearFlipbook() {
             onPress={() => router.push({ pathname: '/cleanup', params: { year, month: spread || firstMonth } })}
             style={{ paddingHorizontal: 22 }}>
             <Icon name="sparkles" size={18} />
-            <Text style={styles.cleanText}>Clean Up</Text>
-            <Animated.Text key={spread} entering={FadeIn.duration(180)} exiting={FadeOut.duration(90)} style={styles.cleanText}>
+            <Text style={[styles.cleanText, { color: c.text }]}>Clean Up</Text>
+            <Animated.Text key={spread} entering={FadeIn.duration(180)} exiting={FadeOut.duration(90)} style={[styles.cleanText, { color: c.text }]}>
               {spread ? MONTH_NAMES[month - 1] : 'Photos'}
             </Animated.Text>
           </GlassButton>
@@ -131,8 +136,8 @@ export default function YearFlipbook() {
         animationType="fade"
         supportedOrientations={['portrait', 'landscape']}
         onRequestClose={() => setJumpOpen(false)}>
-        <Pressable style={[styles.sheetWrap, { paddingLeft: box.x, paddingRight: width - box.x - box.w }]} onPress={() => setJumpOpen(false)}>
-          <View style={[styles.sheet, { marginBottom: foot }]}>
+        <Pressable accessible={false} style={[styles.sheetWrap, { paddingLeft: box.x, paddingRight: width - box.x - box.w }]} onPress={() => setJumpOpen(false)}>
+          <View style={[styles.sheet, { backgroundColor: c.sheet, marginBottom: foot }]}>
             {MONTHS.map((m, i) => (
               <Pressable
                 key={m}
@@ -140,7 +145,7 @@ export default function YearFlipbook() {
                 accessibilityLabel={MONTH_NAMES[i]}
                 onPress={() => jump(i + 1)}
                 style={[styles.monthButton, spread === i + 1 && { backgroundColor: yearColor(year) }]}>
-                <Text style={[styles.monthText, !group?.months.has(i + 1) && { opacity: 0.4 }]}>{m}</Text>
+                <Text style={[styles.monthText, { color: spread === i + 1 ? '#FFFFFF' : c.text }, !group?.months.has(i + 1) && { opacity: 0.4 }]}>{m}</Text>
               </Pressable>
             ))}
           </View>
@@ -151,16 +156,16 @@ export default function YearFlipbook() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1C1C21', overflow: 'hidden' },
+  root: { flex: 1, overflow: 'hidden' },
   title: { position: 'absolute', alignItems: 'center' },
-  titleText: { color: '#FFFFFF', fontSize: 25, fontWeight: '700' },
+  titleText: { fontSize: 25, fontWeight: '700' },
   foot: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', gap: 12 },
-  cleanText: { color: '#FFFFFF', fontWeight: '600', fontSize: 16 },
+  cleanText: { fontWeight: '600', fontSize: 16 },
   sheetWrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
     width: 304, flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 14,
-    backgroundColor: '#29292C', borderRadius: 26,
+    borderRadius: 26,
   },
   monthButton: { width: 64.5, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  monthText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  monthText: { fontWeight: '600', fontSize: 14 },
 });

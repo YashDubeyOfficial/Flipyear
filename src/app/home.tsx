@@ -2,20 +2,21 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { ArcWheel, type ArcItem } from '@/components/ArcWheel';
-import { GlassButton, Icon } from '@/components/Chrome';
-import { YearCard, yearCardSize } from '@/components/YearCard';
-import { YearOverview } from '@/components/YearOverview';
+import { ArcWheel, type ArcItem } from '@/components/ui/ArcWheel';
+import { GlassButton, Icon } from '@/components/ui/Chrome';
+import { ThemeButton } from '@/components/ui/ThemeButton';
+import { YearCard, yearCardSize } from '@/components/book/YearCard';
+import { YearOverview } from '@/components/book/YearOverview';
 import { suggestedCandidates, useLibrary } from '@/lib/media';
-import { themeColors, useSettings } from '@/lib/settings';
-import { leftPane, useStage } from '@/lib/stage';
-import { useRecheckAccess } from '@/lib/useRecheckAccess';
+import { leftPane, useStage } from '@/hooks/useStage';
+import { useRecheckAccess } from '@/hooks/useRecheckAccess';
+import { useTheme } from '@/theme/themes';
 
 /** Home: the year wheel. Tap the selected book to open it. Wide windows show the year beside it. */
 export default function Home() {
   const { status, years, assets, scan, limited, chooseMorePhotos } = useLibrary();
   useRecheckAccess();
-  const theme = themeColors(useSettings((s) => s.theme));
+  const theme = useTheme();
   const full = useStage();
   const { box, edge } = full;
   // An open iPhone Duo or a tablet on its side: wheel on the left, the year's months on the right.
@@ -60,7 +61,7 @@ export default function Home() {
             label={action}
             onPress={act}
             style={{ paddingHorizontal: 22 }}>
-            <Text style={styles.buttonText}>{action}</Text>
+            <Text style={[styles.buttonText, { color: theme.text }]}>{action}</Text>
           </GlassButton>
         )}
       </View>
@@ -79,6 +80,9 @@ export default function Home() {
         stage={stage}
         cardX={0.677}
         labelColor={theme.text}
+        bg={theme.bg}
+        fadeTop={wide ? undefined : edge.top + 72}
+        fadeBottom={wide ? 0 : edge.bottom + 130}
         onSelect={setSelected}
         onPressSelected={(i) => open(years[i].year)}
         renderCard={(i) => <YearCard year={years[i].year} photo={years[i].cover} unit={unit} />}
@@ -95,25 +99,17 @@ export default function Home() {
           />
         </View>
       ) : (
-        <>
-          {/* Fades the wheel out below the button, so it never sits on top of a book. */}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.fade,
-              { height: edge.bottom + 130, backgroundImage: `linear-gradient(0deg, ${theme.bg} 0%, ${theme.bg}E6 45%, ${theme.bg}00 100%)` },
-            ]}
-          />
           <View style={{ position: 'absolute', bottom: edge.bottom, right: edge.right }}>
             <GlassButton label="Clean up suggested photos" onPress={cleanUp} style={styles.cleanUp}>
               <Icon name="sparkles" size={19} />
-              <Text style={styles.buttonText}>Clean Up</Text>
+              <Text style={[styles.buttonText, { color: theme.text }]}>Clean Up</Text>
             </GlassButton>
           </View>
-        </>
       )}
-      <View style={{ position: 'absolute', top: edge.top, right: edge.right }}>
+      <View style={[styles.top, { top: edge.top, right: edge.right }]}>
+        <GlassButton label="Albums" onPress={() => router.push('/albums')}><Icon name="photos" size={22} /></GlassButton>
         <GlassButton label="Settings" onPress={() => router.push('/settings')}><Icon name="person" size={22} /></GlassButton>
+        <ThemeButton />
       </View>
     </View>
   );
@@ -122,9 +118,9 @@ export default function Home() {
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   pane: { position: 'absolute' },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  top: { position: 'absolute', flexDirection: 'row', gap: 12 },
   cleanUp: { height: 54, borderRadius: 27, paddingHorizontal: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 32 },
   message: { fontSize: 16, textAlign: 'center' },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 16 },
+  buttonText: { fontWeight: '600', fontSize: 16 },
 });

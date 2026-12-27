@@ -3,18 +3,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { ArcWheel, type ArcItem } from '@/components/ArcWheel';
-import { GlassButton, Icon } from '@/components/Chrome';
-import { MonthCleaned } from '@/components/MonthCleaned';
-import { PhotoTile, tileSize } from '@/components/PhotoTile';
-import { FAN_CLOSE_MS, SimilarFan } from '@/components/SimilarFan';
-import { SwipeCard } from '@/components/SwipeCard';
-import { SwipeDeck } from '@/components/SwipeDeck';
+import { ArcWheel, type ArcItem } from '@/components/ui/ArcWheel';
+import { GlassButton, Icon } from '@/components/ui/Chrome';
+import { MonthCleaned } from '@/components/cleanup/MonthCleaned';
+import { PhotoTile, tileSize } from '@/components/cleanup/PhotoTile';
+import { FAN_CLOSE_MS, SimilarFan } from '@/components/cleanup/SimilarFan';
+import { SwipeCard } from '@/components/cleanup/SwipeCard';
+import { SwipeDeck } from '@/components/cleanup/SwipeDeck';
 import { MONTH_NAMES, deleteAssets, formatBytes, sumBytes, useLibrary, type PhotoAsset } from '@/lib/media';
 import { useSettings } from '@/lib/settings';
 import { bestOf, dayLabel, useSimilarGroups, type PhotoGroup } from '@/lib/similar';
-import { useStage } from '@/lib/stage';
-import { useShake } from '@/lib/useShake';
+import { countLabel } from '@/engine/albums';
+import { useStage } from '@/hooks/useStage';
+import { useShake } from '@/hooks/useShake';
+import { useTheme } from '@/theme/themes';
 
 type SortMode = 'date' | 'size' | 'suggested' | 'favorites';
 const SORTS: { key: SortMode; label: string }[] = [
@@ -49,6 +51,7 @@ export default function Cleanup() {
   const { years, removeAssets } = useLibrary();
   const tinder = useSettings((s) => s.tinderDelete);
   const stage = useStage();
+  const c = useTheme();
   const { unit: u, edge } = stage;
 
   const [sort, setSort] = useState<SortMode>('date');
@@ -133,7 +136,7 @@ export default function Cleanup() {
   const confirmDelete = () => {
     // iOS and Android 11+ show their own confirmation; older Android does not.
     if (Platform.OS === 'android' && Number(Platform.Version) < 30) {
-      Alert.alert(`Delete ${setAside.length} items?`, 'This cannot be undone.', [
+      Alert.alert(`Delete ${countLabel(setAside.length)}?`, 'This cannot be undone.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: runDelete },
       ]);
@@ -195,18 +198,18 @@ export default function Cleanup() {
   };
 
   const deleteButton = setAside.length ? (
-    <GlassButton label={`Delete ${setAside.length} items`} onPress={confirmDelete} style={[styles.delete, tinder && styles.deleteCompact]}>
-      <Text style={styles.deleteText}>Delete {setAside.length}</Text>
-      <Text style={styles.deleteSize}>about {formatBytes(sumBytes(setAside))}</Text>
+    <GlassButton label={`Delete ${countLabel(setAside.length)}`} onPress={confirmDelete} style={[styles.delete, tinder && styles.deleteCompact]}>
+      <Text style={[styles.deleteText, { color: c.danger }]}>Delete {setAside.length}</Text>
+      <Text style={[styles.deleteSize, { color: c.muted }]}>about {formatBytes(sumBytes(setAside))}</Text>
     </GlassButton>
     ) : null;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: c.bg }]}>
       {!ready ? (
         <View style={[styles.empty, { paddingRight: 32 + stage.insets.right }]}>
-          <ActivityIndicator color="#FFFFFF" />
-          <Text style={[styles.emptyText, { marginTop: 14 }]}>Looking for similar photos…</Text>
+          <ActivityIndicator color={c.text} />
+          <Text style={[styles.emptyText, { marginTop: 14, color: c.muted }]}>Looking for similar photos…</Text>
         </View>
       ) : tinder && queue.length ? (
         <SwipeDeck
@@ -223,6 +226,10 @@ export default function Cleanup() {
           items={items}
           stage={stage}
           cardX={CARD_X}
+          labelColor={c.text}
+          bg={c.bg}
+          fadeTop={fan ? undefined : edge.top + 72}
+          fadeBottom={steps.length && !fan ? edge.bottom + 130 : 0}
           spread={spread}
           hiddenKey={fan?.key}
           locked={!!fan}
@@ -231,7 +238,7 @@ export default function Cleanup() {
         />
       ) : (
         <View style={[styles.empty, { paddingRight: 32 + stage.insets.right }]}>
-          <Text style={styles.emptyText}>
+          <Text style={[styles.emptyText, { color: c.muted }]}>
             {monthAssets.length ? `That is everything in ${MONTH_NAMES[month - 1]}.` : `No photos in ${MONTH_NAMES[month - 1]} ${year}.`}
           </Text>
         </View>
@@ -250,7 +257,7 @@ export default function Cleanup() {
         />
       ) : null}
 
-      <Animated.View pointerEvents="none" style={[styles.redEdge, { width: stage.insets.right + u * 0.3 }, edgeStyle]} />
+      <Animated.View pointerEvents="none" style={[styles.redEdge, { width: stage.insets.right + u * 0.3, backgroundImage: c.dangerEdge }, edgeStyle]} />
       <Animated.View pointerEvents="none" style={[styles.trash, { right: edge.right - 4, top: stage.centerY - 13 }, trashStyle]}>
         <Icon name="trash" size={26} />
       </Animated.View>
@@ -261,7 +268,7 @@ export default function Cleanup() {
           onPress={() => (fan ? closeFan() : router.back())}
           style={{ paddingLeft: 12, paddingRight: 17 }}>
           <Icon name="back" size={17} />
-          <Text style={styles.pillText}>{fanGroup ? dayLabel(fanGroup.assets[0]) : year}</Text>
+          <Text style={[styles.pillText, { color: c.text }]}>{fanGroup ? dayLabel(fanGroup.assets[0]) : year}</Text>
         </GlassButton>
       </View>
       {fan ? null : (
@@ -272,11 +279,11 @@ export default function Cleanup() {
       )}
 
       {tinder && queue.length ? null : <View pointerEvents="box-none" style={[styles.foot, { right: edge.right, bottom: edge.bottom }]}>
-        {fan && !fan.closing ? <Text style={styles.hint}>Tap to star the best · drag right to delete</Text> : null}
+        {fan && !fan.closing ? <Text style={[styles.hint, { color: c.muted }]}>Tap to star the best · drag right to delete</Text> : null}
         {steps.length ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Undo" hitSlop={10} onPress={undo} style={styles.undo}>
-            <Icon name="shake" size={19} />
-            <Text style={styles.undoText}>Shake to undo</Text>
+            <Icon name="shake" size={19} color={c.text} />
+            <Text style={[styles.undoText, { color: c.text }]}>Shake to undo</Text>
           </Pressable>
         ) : null}
         {tinder ? null : deleteButton}
@@ -288,16 +295,16 @@ export default function Cleanup() {
         animationType="fade"
         supportedOrientations={['portrait', 'landscape']}
         onRequestClose={() => setSortOpen(false)}>
-        <Pressable style={styles.sheetWrap} onPress={() => setSortOpen(false)}>
-          <View style={[styles.sheet, { marginTop: edge.top + 56, marginRight: edge.right }]}>
+        <Pressable accessible={false} style={styles.sheetWrap} onPress={() => setSortOpen(false)}>
+          <View style={[styles.sheet, { backgroundColor: c.sheet, marginTop: edge.top + 56, marginRight: edge.right }]}>
             {SORTS.map((s) => (
               <Pressable
                 key={s.key}
                 accessibilityRole="button"
                 style={styles.sheetRow}
                 onPress={() => { setSort(s.key); setSortOpen(false); }}>
-                <Text style={styles.sheetText}>{s.label}</Text>
-                {sort === s.key ? <Icon name="check" size={15} /> : null}
+                <Text style={[styles.sheetText, { color: c.text }]}>{s.label}</Text>
+                {sort === s.key ? <Icon name="check" size={15} color={c.text} /> : null}
               </Pressable>
             ))}
           </View>
@@ -308,28 +315,25 @@ export default function Cleanup() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000000', overflow: 'hidden' },
+  root: { flex: 1, overflow: 'hidden' },
   empty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  emptyText: { color: 'rgba(255,255,255,0.6)', fontSize: 16, textAlign: 'center' },
-  redEdge: {
-    position: 'absolute', right: 0, top: 0, bottom: 0,
-    backgroundImage: 'linear-gradient(270deg, rgba(150,16,12,0.95) 0%, rgba(90,8,6,0.55) 40%, rgba(0,0,0,0) 100%)',
-  },
+  emptyText: { fontSize: 16, textAlign: 'center' },
+  redEdge: { position: 'absolute', right: 0, top: 0, bottom: 0 },
   trash: { position: 'absolute' },
-  pillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  pillText: { fontSize: 16, fontWeight: '600' },
   foot: { position: 'absolute', alignItems: 'flex-end', gap: 10 },
-  hint: { color: 'rgba(255,255,255,0.6)', fontSize: 13 },
+  hint: { fontSize: 13 },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  undoText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
+  undoText: { fontSize: 14, fontWeight: '600' },
   delete: { height: 54, borderRadius: 27, minWidth: 112, paddingHorizontal: 20, flexDirection: 'column', gap: 1 },
   deleteCompact: { height: 48, borderRadius: 24, minWidth: 100, paddingHorizontal: 16 },
-  deleteText: { color: '#FF4B42', fontSize: 16, fontWeight: '700' },
-  deleteSize: { color: 'rgba(255,255,255,0.55)', fontSize: 11 },
+  deleteText: { fontSize: 16, fontWeight: '700' },
+  deleteSize: { fontSize: 11 },
   sheetWrap: { flex: 1, alignItems: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { backgroundColor: '#242426', borderRadius: 22, paddingVertical: 8, minWidth: 200 },
+  sheet: { borderRadius: 22, paddingVertical: 8, minWidth: 200 },
   sheetRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: 13, paddingHorizontal: 18,
   },
-  sheetText: { color: '#FFFFFF', fontSize: 16 },
+  sheetText: { fontSize: 16 },
 });

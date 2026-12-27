@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.photoengine'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.photoengine"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  // The models are inside these libraries, so both work offline from the first start.
+  implementation 'com.google.mlkit:image-labeling:17.0.9'
+  implementation 'com.google.mlkit:face-detection:16.1.7'
+}
