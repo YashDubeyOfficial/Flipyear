@@ -61,7 +61,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Flipsy uses Face ID to keep your deleted photos private."
+          "faceIDPermission": "Flipsy uses Face ID to keep your photos and your bin private."
         }
       ],
       [
