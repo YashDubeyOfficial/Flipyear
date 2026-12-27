@@ -10,16 +10,18 @@ Replace a file under the same name; don't keep second copies elsewhere.
 | `icons/` | Icons at store size. The app's own icons are in `assets/` |
 | `videos/promo/` | Promo video, 36 seconds with music, for iPhone and Android, wide and vertical |
 | `videos/clips/` | Short screen recordings: flip, swipe, theme change, year wheel |
-| `videos/how-to-use/` | How-to video. It still shows the old name, icon and design, so don't publish it |
+| `videos/how-to-use/` | How-to video, 66 seconds with music, for iPhone and Android, wide and vertical |
 | `screenshots/` | Plain app screens without frames or text, one folder per device |
-| `source/` | Code and music that made the store images and the promo video |
+| `source/` | Code and music that made the store images and the videos |
 | `CREDITS.txt` | Where the sample photos and videos come from, and their licences |
 
 ## Before you change something
 
-- `screenshots/android-latest/` has the newest design (bin, app lock, loading screen, tighter wall,
-  larger similar photos). The other screenshots, the store images and the promo video were made
-  before that.
+- The app screens in the videos are rebuilt in `source/site/kit.js` and `more.js`, not recorded.
+  When the app's design changes, change them there too.
+- The store images show real app screens. Nothing in them needs a rebuild, only new captures.
+- The bin works differently per system: on iPhone, people restore in Apple's Photos app; on Android 11
+  or later, in Flipsy. Keep the iPhone and Android versions of the images and videos apart.
 - Use only the sample photos in pictures, never private ones. This repository is public.
 - The people in the photos did not agree to recommend the app, so don't suggest that they do.
 - Keep each file under 100 MB, or GitHub refuses it.
@@ -33,4 +35,5 @@ the icons (`site/icon`) and the fonts Inter and Roboto (`site`).
 
 - `render.cjs` makes the store images from `site/slide.html`
 - `feature.cjs` makes the Play Store banner from `site/feature.html`
-- `go.sh` makes the four promo videos from `site/film.html`; `audio.py` makes the music
+- `go.sh` makes all eight videos: the promo from `site/film.html`, the how-to from `site/howto.html`.
+  `audio.py` and `audio-howto.py` make the music, `encode.sh` puts picture and music together

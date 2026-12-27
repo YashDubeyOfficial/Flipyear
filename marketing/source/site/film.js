@@ -53,8 +53,8 @@ const h6=head([{t:'Describe it.'}],{left:0,right:0,top:H/2-phh/2-FS*1.75,textAli
 const h7=head([{t:'There it is.'}],{left:0,right:0,top:H/2-FS*.62,textAlign:'center',fontSize:LS?150:128,textShadow:'0 4px 50px rgba(0,0,0,.8)'},Q);
 
 // ========== 5 wall ==========
-const V=layer('#000');const Vp=E('a',{left:W/2,top:H/2,transformStyle:'preserve-3d'});add(V,Vp);const tw=LS?330:340,th=tw*1.25,vg=30;const VC=[];const L_=D.wall,n=L_.length,rs=n>12?Math.round(n*.382):Math.floor(n/2)+1,mod=(a,b)=>((a%b)+b)%b;
-for(let k=-6;k<=6;k++)for(let r=-5;r<=5;r++){const a=L_[mod(k+r*rs,n)];const e=add(E('a',{width:tw,height:th,borderRadius:22,overflow:'hidden',left:k*(tw+vg)-tw/2,top:r*(th+vg)-th/2+(mod(k,2)?(th+vg)/2:0)}),ph(a.src,{inset:0}),E('f',{background:'linear-gradient(0deg,rgba(0,0,0,.72),rgba(0,0,0,0) 48%)'}),E('a u',{left:22,bottom:48,fontSize:28,fontWeight:700,color:'#fff'},a.title),E('a u',{left:22,bottom:22,fontSize:19,fontWeight:500,color:'rgba(255,255,255,.75)'},a.sub));add(Vp,e)}
+const V=layer('#000');const Vp=E('a',{left:W/2,top:H/2,transformStyle:'preserve-3d'});add(V,Vp);const tw=LS?345:356,th=tw*1.25,vg=13;const VC=[];const L_=D.wall,n=L_.length,rs=n>12?Math.round(n*.382):Math.floor(n/2)+1,mod=(a,b)=>((a%b)+b)%b;
+for(let k=-6;k<=6;k++)for(let r=-5;r<=5;r++){const a=L_[mod(k+r*rs,n)];const e=add(E('a',{width:tw,height:th,borderRadius:22,overflow:'hidden',left:k*(tw+vg)-tw/2,top:r*(th+vg)-th/2+(mod(k,2)?(th+vg)/2:0)}),ph(a.src,{inset:0}),...wallText(a,tw*.1));add(Vp,e)}
 const Vd=E('f',{background:LS?'linear-gradient(90deg,rgba(0,0,0,.86) 0%,rgba(0,0,0,.66) 34%,rgba(0,0,0,0) 66%)':'linear-gradient(180deg,rgba(0,0,0,.88) 0%,rgba(0,0,0,.66) 24%,rgba(0,0,0,0) 48%)'});add(V,Vd);
 const h8=head([{t:'Albums that'},{t:'sort themselves.',c:'rgba(255,255,255,.62)'}],LS?{left:W*.07,top:H/2-FS*1.06}:TX,V);
 

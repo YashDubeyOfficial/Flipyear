@@ -7,11 +7,11 @@ const mk={wheel:(d,c)=>{const s=wheelScreen(d,c,D);s.update(1);return s},
  similar:(d,c)=>swipeScreen(d,c,{...D,swipe:D.similarDeck||D.swipe},{similar:1}),
  search:(d,c)=>gridScreen(d,c,D,D.query||'“sunset at the beach”',d.fold?D.resultsWide:D.results),
  albums:(d,c)=>albumsScreen(d,c,D),wall:(d,c)=>{const s=wallScreen(d,c,D);s.update(0,0);return s}};
-const copy={wheel:['Your photos,','as books.'],calendar:['Every month,','a page.'],swipe:['Swipe left to keep.','Right to delete.'],similar:['Similar shots?','Keep the best one.'],search:['Describe it.','There it is.'],albums:['Albums that','sort themselves.'],wall:['Every album,','on one wall.'],theme:['Light or dark.','You choose.']};
+const copy={wheel:['Your photos,','as books.'],calendar:['Every month,','a page.'],swipe:['Swipe left to keep.','Right to delete.'],similar:['Similar shots?','Keep the best one.'],search:['Describe it.','There it is.'],albums:['Albums that','sort themselves.'],wall:['Every album,','on one wall.'],theme:['Light or dark.','You choose.'],bin:['Deleted by mistake?','Open the bin.']};
 const PHONE=['wheel','calendar','swipe','similar','wall','albums','theme'];
-const IPH=['wheel','calendar','search','swipe','similar','wall','albums','theme'];
+const IPH=['wheel','calendar','search','swipe','similar','wall','albums','theme','bin'];
 const FOLD=['wheel','calendar','swipe','similar','wall','albums'];
-const COVER=['wheel','calendar','swipe'];
+const COVER=['wheel','calendar','swipe','similar','wall'];
 export const SETS={
  'ios-6.9':{w:1320,h:2868,dev:'iphone',s:2.56,y:600,fs:132,ty:196,list:IPH},
  'ios-6.3':{w:1206,h:2622,dev:'iphone',s:2.34,y:548,fs:120,ty:180,list:IPH},
@@ -22,7 +22,7 @@ export const SETS={
  'fold-inner-1x1':{w:2160,h:2160,dev:'foldIn',s:1.96,y:520,fs:140,ty:130,list:['wheel','calendar']},
  'fold-cover-10x16':{w:1500,h:2400,dev:'foldOut',s:2.34,y:520,fs:132,ty:150,list:COVER}};
 export function slide(set,i){const c=SETS[set],k=c.list[i],dark=k==='wall';const el=E('a',{left:0,top:0,width:c.w,height:c.h,background:dark?'#000':LIGHT,overflow:'hidden'});
- const [a,b]=copy[k];const T=E('a t',{left:0,right:0,top:c.ty,textAlign:'center',fontSize:c.fs*(!c.one&&k==='swipe'?.86:1),fontWeight:600,letterSpacing:'-.035em',lineHeight:1.06,color:dark?'#F5F5F7':INK});
+ const [a,b]=copy[k];const T=E('a t',{left:0,right:0,top:c.ty,textAlign:'center',fontSize:c.fs*(!c.one&&k==='swipe'?.86:k==='bin'?.88:1),fontWeight:600,letterSpacing:'-.035em',lineHeight:1.06,color:dark?'#F5F5F7':INK});
  if(c.one)T.innerHTML=`${a} <span style="color:${GREY}">${b}</span>`;else T.innerHTML=`${a}<br><span style="color:${GREY}">${b}</span>`;add(el,T);
  const put=(e,clip)=>{const box=E('a',{left:c.w/2-e.W*c.s/2,top:c.y,width:e.W,height:e.H,transformOrigin:'0 0',transform:`scale(${c.s})`});const sh=E('f',{borderRadius:DEV[c.dev].br,boxShadow:dark?'none':'0 30px 60px rgba(0,0,0,.16),0 8px 18px rgba(0,0,0,.10)'});add(box,sh,e);if(clip)e.style.clipPath=clip;add(el,box);return box};
  const cap=n=>CAP[c.dev]?.[n];
