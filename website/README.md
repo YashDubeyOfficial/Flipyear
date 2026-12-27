@@ -15,8 +15,11 @@ A static page: plain HTML, CSS and JavaScript, with no build step and no librari
 | `CREDITS.txt` | photo and font licences |
 
 ## Publish it
-Any static host works. With Cloudflare Pages, Netlify or Vercel, set the folder to `website` and leave the build command empty.
+The page is made for GitHub Pages: https://yashdubeyofficial.github.io/Flipyear/
+A push to `main` that changes this folder publishes it (`.github/workflows/website.yml`). Only this folder is published.
 
 ## When the app is in the stores
 - Replace both "Coming soon to iPhone and Android" lines in `index.html` with the store badges and links.
-- Change `og:image` to a full web address (`https://your-domain/img/share.png`), or link previews show no picture.
+
+## If the address changes
+Change `og:url` and `og:image` in `index.html`, or link previews show no picture.
