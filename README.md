@@ -25,6 +25,7 @@ src/components/ui/       shared: buttons, icons, wheel, images
 src/hooks/  src/lib/  src/theme/
 assets/app.icon          iPhone icon (Icon Composer), assets/images: Android icon and splash
 assets/app-icons         icons to choose in Settings (plugins/withAppIcons.js)
+marketing/               store images, videos, screenshots (marketing/README.md)
 ```
 
 ## Release it

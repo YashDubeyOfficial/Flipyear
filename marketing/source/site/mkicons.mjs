@@ -1,0 +1,13 @@
+import fs from 'fs';const D='/root/w/p/node_modules/lucide-static/icons/';
+const m={back:'chevron-left',sparkles:'sparkles',photos:'images',person:'user-round',sun:'sun',moon:'moon',book:'book-open',more:'ellipsis',sort:'arrow-up-down',check:'check',undo:'undo-2',trash:'trash-2',search:'search',rotate:'rotate-ccw-square',star:'star'};
+const o={};for(const k in m)o[k]=fs.readFileSync(D+m[k]+'.svg','utf8').replace(/<!--.*?-->/s,'').replace(/class="[^"]*"/,'').replace(/stroke-width="2"/,`stroke-width="${k==='check'?2.8:2.1}"`).trim();
+for(const k of ['sun','moon'])o[k]=o[k].replace('fill="none"','fill="currentColor"');
+const s=(vb,b)=>`<svg viewBox="${vb}" fill="currentColor" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+o.wall=s('0 0 24 24',[3,9.7,16.4].flatMap(x=>[3,9.7,16.4].map(y=>`<rect x="${x}" y="${y}" width="4.8" height="4.8" rx="1.2"/>`)).join(''));
+o.topics=s('0 0 24 24','<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>');
+o.cell=s('0 0 18 18','<rect x="0" y="11" width="3.2" height="5" rx="1"/><rect x="4.9" y="8.5" width="3.2" height="7.5" rx="1"/><rect x="9.8" y="5.5" width="3.2" height="10.5" rx="1"/><rect x="14.7" y="2.5" width="3.2" height="13.5" rx="1"/>');
+o.wifiF=s('0 0 18 18','<path d="M9 15.6l2.6-3.1a4 4 0 0 0-5.2 0z"/><path d="M3.7 9.3l1.4 1.7a6 6 0 0 1 7.8 0l1.4-1.7a8.2 8.2 0 0 0-10.6 0z"/><path d="M.9 6l1.4 1.7a10.4 10.4 0 0 1 13.4 0L17.100 6A12.600 12.600 0 0 0 .9 6z"/>');
+o.batt=s('0 0 27 27','<rect x=".6" y="7.600" width="23" height="11.800" rx="3.600" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2.200" y="9.200" width="19.800" height="8.600" rx="2.200"/><path d="M25 11.600v3.800a2 2 0 0 0 0-3.800z" fill-opacity=".5"/>');
+o.battA=s('0 0 12 16','<rect x="1.500" y="2.200" width="9" height="13" rx="2"/><rect x="4" y=".8" width="4" height="2" rx=".6"/>');
+o.ring=s('0 0 42 42','<path d="M10.500 32.500A15.500 15.500 0 1 1 31.500 32.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><g transform="translate(11.500 10.500) scale(1.050)"><path d="M9 15.600l2.600-3.100a4 4 0 0 0-5.200 0z"/><path d="M3.700 9.300l1.400 1.700a6 6 0 0 1 7.800 0l1.400-1.700a8.200 8.200 0 0 0-10.600 0z"/><path d="M.9 6l1.400 1.700a10.400 10.400 0 0 1 13.400 0L17.100 6A12.600 12.600 0 0 0 .9 6z"/></g>'+[14,18.700,23.300,28].map((x,i)=>`<circle cx="${x}" cy="${i%3?37.200:35.800}" r="1.400" opacity=".9"/>`).join(''));
+fs.writeFileSync('icons.js','window.ICONS='+JSON.stringify(o));

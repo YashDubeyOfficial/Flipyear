@@ -1,0 +1,1 @@
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:1024,height:500}});await p.goto('file:///root/w/site/feature.html');await p.evaluate('document.fonts.ready');await p.screenshot({path:'/root/w/feature.png'});await b.close()})()
